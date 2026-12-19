@@ -7,17 +7,19 @@ export const PAGE_HTML = `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 抖音等 CDN 会拒绝第三方 Referer（403），全局不带 Referer；video.referrerPolicy 在部分浏览器不生效 -->
 <meta name="referrer" content="no-referrer">
 <title>短视频解析 · short-videos-workers</title>
 <meta name="description" content="短视频去水印解析：抖音、小红书、快手、微博、头条、B站、皮皮搞笑、皮皮虾、最右、即梦、豆包、网易云">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M25 19v26l21-13z' fill='%230b0d12'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff4d6d'/%3E%3Cstop offset='1' stop-color='%23ff9f43'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M25 19v26l21-13z' fill='%23120c14'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#0a0c11; --panel:#12151d; --panel-2:#171b26; --line:rgba(255,255,255,.08);
-  --text:#eef1f7; --muted:#8b93a7; --accent:#7c5cff; --accent-2:#22d3ee;
-  --ok:#34d399; --err:#fb7185; --radius:16px;
+  --bg:#0b0e15; --bg-2:#111622; --panel:#141a27; --panel-2:#1a2131; --line:rgba(255,255,255,.075);
+  --text:#f3f5fa; --muted:#8c95aa; --muted-2:#626b80;
+  --accent:#ff4d6d; --accent-2:#ff9f43; --accent-soft:rgba(255,77,109,.14);
+  --ok:#3ddc97; --err:#ff6b81; --radius:18px;
+  --shadow:0 18px 50px rgba(0,0,0,.45);
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -25,163 +27,223 @@ html,body{margin:0;padding:0}
 body{
   background:var(--bg); color:var(--text); min-height:100vh;
   font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-  -webkit-font-smoothing:antialiased; line-height:1.55;
+  -webkit-font-smoothing:antialiased; line-height:1.55; letter-spacing:.1px;
 }
 body::before{
   content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
   background:
-    radial-gradient(600px 320px at 12% -8%, rgba(124,92,255,.22), transparent 60%),
-    radial-gradient(520px 300px at 92% 4%, rgba(34,211,238,.14), transparent 60%);
+    radial-gradient(720px 420px at 8% -10%, rgba(255,77,109,.20), transparent 62%),
+    radial-gradient(620px 380px at 96% 0%, rgba(255,159,67,.13), transparent 60%),
+    radial-gradient(800px 500px at 50% 110%, rgba(86,120,255,.10), transparent 65%);
 }
 a{color:var(--accent-2); text-decoration:none}
 a:hover{text-decoration:underline}
-.wrap{position:relative; z-index:1; max-width:980px; margin:0 auto; padding:28px 20px 60px}
+.ic{width:16px; height:16px; display:inline-block; vertical-align:-3px; flex:none}
+.wrap{position:relative; z-index:1; max-width:1000px; margin:0 auto; padding:26px 20px 60px}
+
+/* ---------- 顶部 ---------- */
 header.top{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px}
 .brand{display:flex; align-items:center; gap:12px}
 .logo{
-  width:42px; height:42px; border-radius:12px; display:grid; place-items:center;
-  background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#0a0c11; font-size:18px; font-weight:800;
-  box-shadow:0 8px 24px rgba(124,92,255,.35);
+  width:44px; height:44px; border-radius:14px; display:grid; place-items:center; flex:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#170c12; font-size:18px; font-weight:900;
+  box-shadow:0 10px 28px rgba(255,77,109,.32), inset 0 1px 0 rgba(255,255,255,.35);
 }
-.brand h1{margin:0; font-size:20px; letter-spacing:.2px}
-.brand p{margin:2px 0 0; color:var(--muted); font-size:12.5px}
-.top .link{font-size:13px; color:var(--muted)}
+.brand h1{margin:0; font-size:20px; letter-spacing:.3px; line-height:1.25}
+.brand p{margin:3px 0 0; color:var(--muted); font-size:12.5px}
+.top-links{display:flex; align-items:center; gap:8px}
+.top-btn{
+  display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--muted);
+  padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.02);
+  transition:.15s; cursor:pointer; font-family:inherit;
+}
+.top-btn:hover{color:var(--text); border-color:rgba(255,255,255,.22); text-decoration:none}
+
+/* ---------- 主面板 ---------- */
 .panel{
-  background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)), var(--panel);
-  border:1px solid var(--line); border-radius:var(--radius); padding:16px;
-  box-shadow:0 12px 40px rgba(0,0,0,.35);
+  position:relative; background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0) 55%), var(--panel);
+  border:1px solid var(--line); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow);
 }
-.platforms{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px}
+.panel-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px}
+.platforms{
+  display:flex; flex-wrap:wrap; gap:7px; flex:1;
+  max-height:none;
+}
 .chip{
   appearance:none; border:1px solid var(--line); background:var(--panel-2); color:var(--muted);
-  padding:6px 12px; border-radius:999px; font-size:13px; cursor:pointer; transition:.15s;
-  font-family:inherit;
+  padding:6px 13px; border-radius:999px; font-size:13px; cursor:pointer; transition:.15s;
+  font-family:inherit; display:inline-flex; align-items:center; gap:6px; line-height:1.4;
 }
+.chip .dot{width:6px; height:6px; border-radius:50%; background:var(--muted-2); transition:.15s}
 .chip:hover{color:var(--text); border-color:rgba(255,255,255,.2)}
 .chip.active{
-  color:#0a0c11; border-color:transparent; font-weight:600;
+  color:#170c12; border-color:transparent; font-weight:700;
   background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  box-shadow:0 6px 18px rgba(255,77,109,.28);
 }
-.input-row{display:flex; gap:10px; align-items:stretch}
+.chip.active .dot{background:#170c12}
+.input-row{
+  display:flex; gap:10px; align-items:stretch; background:#0c1019; border:1px solid var(--line);
+  border-radius:14px; padding:6px; transition:border-color .15s, box-shadow .15s;
+}
+.input-row:focus-within{border-color:rgba(255,77,109,.55); box-shadow:0 0 0 4px rgba(255,77,109,.10)}
+.input-icon{display:grid; place-items:center; width:38px; color:var(--muted-2); flex:none}
 textarea#urlInput{
-  flex:1; min-height:54px; resize:vertical; background:#0d1017; color:var(--text);
-  border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:14px; font-family:inherit;
-  outline:none; transition:border-color .15s;
+  flex:1; min-height:46px; resize:vertical; background:transparent; color:var(--text);
+  border:none; outline:none; padding:10px 4px; font-size:14.5px; font-family:inherit; line-height:1.5;
 }
-textarea#urlInput:focus{border-color:rgba(124,92,255,.65)}
+textarea#urlInput::placeholder{color:var(--muted-2)}
 button.primary{
-  appearance:none; border:none; cursor:pointer; font-family:inherit; font-size:15px; font-weight:700;
-  padding:0 26px; border-radius:12px; color:#0a0c11;
+  appearance:none; border:none; cursor:pointer; font-family:inherit; font-size:15px; font-weight:800;
+  padding:0 24px; border-radius:11px; color:#170c12; min-height:46px;
   background:linear-gradient(135deg,var(--accent),var(--accent-2));
-  transition:transform .1s, filter .15s; white-space:nowrap;
+  transition:transform .1s, filter .15s; white-space:nowrap; display:inline-flex; align-items:center; gap:7px;
+  box-shadow:0 8px 22px rgba(255,77,109,.25);
 }
 button.primary:hover{filter:brightness(1.08)}
 button.primary:active{transform:translateY(1px)}
-button.primary[disabled]{opacity:.55; cursor:wait}
-.opts{display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:var(--muted)}
+button.primary[disabled]{opacity:.55; cursor:wait; filter:grayscale(.3)}
+.row-meta{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px; flex-wrap:wrap}
+.opts{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted)}
 .opts select{
-  background:#0d1017; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:5px 8px;
-  font-family:inherit; font-size:13px;
+  background:#0c1019; color:var(--text); border:1px solid var(--line); border-radius:9px; padding:5px 10px;
+  font-family:inherit; font-size:13px; outline:none;
 }
-.hint{margin-top:10px; font-size:12.5px; color:var(--muted)}
-.history{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px}
-.history .label{font-size:12.5px; color:var(--muted)}
-.history button{
-  appearance:none; border:1px dashed var(--line); background:transparent; color:var(--muted);
-  border-radius:999px; padding:4px 10px; font-size:12px; cursor:pointer; font-family:inherit; max-width:260px;
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+.hint{font-size:12.5px; color:var(--muted-2); display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.pill{display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:var(--muted); background:rgba(255,255,255,.04); border:1px solid var(--line); padding:1px 8px; border-radius:999px}
+.history{display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:14px; padding-top:14px; border-top:1px dashed var(--line)}
+.history .label{font-size:12px; color:var(--muted-2); display:inline-flex; align-items:center; gap:5px}
+.hitem{
+  appearance:none; border:1px solid var(--line); background:var(--panel-2); color:var(--muted);
+  border-radius:999px; padding:4px 11px; font-size:12px; cursor:pointer; font-family:inherit; max-width:250px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; transition:.15s; display:inline-flex; align-items:center; gap:5px;
 }
-.history button:hover{color:var(--text); border-color:rgba(255,255,255,.25)}
+.hitem:hover{color:var(--text); border-color:rgba(255,255,255,.22); background:#202839}
+.hclear{appearance:none; background:none; border:none; color:var(--muted-2); font-size:12px; cursor:pointer; font-family:inherit; padding:4px 6px}
+.hclear:hover{color:var(--err)}
+
+/* ---------- 状态 ---------- */
 .status{margin-top:18px; display:flex; align-items:center; gap:10px; font-size:14px; color:var(--muted)}
 .status.error{color:var(--err)}
 .spinner{
-  width:16px; height:16px; border-radius:50%; border:2px solid rgba(255,255,255,.18);
-  border-top-color:var(--accent-2); animation:spin .8s linear infinite;
+  width:16px; height:16px; border-radius:50%; border:2px solid rgba(255,255,255,.15);
+  border-top-color:var(--accent); animation:spin .8s linear infinite; flex:none;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- 结果卡片 ---------- */
 .result{margin-top:18px}
 .card{
-  background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)), var(--panel);
-  border:1px solid var(--line); border-radius:var(--radius); padding:18px;
-  box-shadow:0 12px 40px rgba(0,0,0,.35); animation:rise .25s ease;
+  background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0) 40%), var(--panel);
+  border:1px solid var(--line); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow);
+  animation:rise .25s ease;
 }
-@keyframes rise{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+@keyframes rise{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
 .badge{
-  display:inline-block; font-size:12px; font-weight:700; letter-spacing:.3px; padding:2px 9px; border-radius:999px;
-  background:rgba(124,92,255,.18); color:#c4b5fd; border:1px solid rgba(124,92,255,.35); margin-bottom:8px;
+  display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; letter-spacing:.4px; padding:3px 10px;
+  border-radius:999px; background:var(--accent-soft); color:#ffb3c1; border:1px solid rgba(255,77,109,.32); margin-bottom:10px;
 }
-.title{margin:0 0 10px; font-size:18px; line-height:1.4; word-break:break-word}
-.author{display:flex; align-items:center; gap:10px; margin-bottom:12px}
-.avatar{width:36px; height:36px; border-radius:50%; object-fit:cover; background:#1d2230; border:1px solid var(--line)}
+.badge.ok{background:rgba(61,220,151,.12); color:#8ff0c4; border-color:rgba(61,220,151,.3)}
+.badge.err{background:rgba(255,107,129,.14); color:#ffb3be; border-color:rgba(255,107,129,.35)}
+.title{margin:0 0 12px; font-size:19px; line-height:1.45; word-break:break-word; font-weight:700}
+.author{display:flex; align-items:center; gap:11px; margin-bottom:14px}
+.avatar{width:40px; height:40px; border-radius:50%; object-fit:cover; background:#1d2230; border:1px solid var(--line); flex:none}
 .author .name{font-size:14px; font-weight:600}
 .author .uid{font-size:12px; color:var(--muted); margin-left:6px}
-.meta{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px}
+.meta{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 16px}
 .meta span{
-  font-size:12px; color:var(--muted); background:var(--panel-2); border:1px solid var(--line);
-  padding:2px 9px; border-radius:8px;
+  display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--muted); background:var(--panel-2);
+  border:1px solid var(--line); padding:3px 9px; border-radius:8px;
 }
-.player-wrap{position:relative; border-radius:12px; overflow:hidden; background:#000; border:1px solid var(--line)}
+.player-wrap{position:relative; border-radius:14px; overflow:hidden; background:#000; border:1px solid var(--line)}
 video.player{display:block; width:100%; max-height:70vh; background:#000}
-.srcbar{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+.srcbar{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px}
 .srcbtn{
   appearance:none; border:1px solid var(--line); background:var(--panel-2); color:var(--muted);
-  padding:4px 11px; border-radius:999px; font-size:12px; cursor:pointer; font-family:inherit; transition:.15s;
+  padding:5px 12px; border-radius:999px; font-size:12px; cursor:pointer; font-family:inherit; transition:.15s;
+  display:inline-flex; align-items:center; gap:5px;
 }
 .srcbtn:hover{color:var(--text); border-color:rgba(255,255,255,.25)}
-.srcbtn.active{color:#0a0c11; background:linear-gradient(135deg,var(--accent),var(--accent-2)); border-color:transparent; font-weight:600}
-.srchint{font-size:12px; color:var(--muted); margin-top:6px; min-height:16px}
-.cover{width:100%; max-height:420px; object-fit:contain; background:#0d1017; border-radius:12px; border:1px solid var(--line)}
-.actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+.srcbtn.active{color:#170c12; background:linear-gradient(135deg,var(--accent),var(--accent-2)); border-color:transparent; font-weight:700}
+.srchint{font-size:12px; color:var(--muted); margin-top:7px; min-height:16px}
+.cover{width:100%; max-height:420px; object-fit:contain; background:#0c1019; border-radius:14px; border:1px solid var(--line)}
+.actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
 .btn{
-  display:inline-flex; align-items:center; gap:6px; font-size:13px; padding:7px 12px; border-radius:10px;
+  display:inline-flex; align-items:center; gap:6px; font-size:13px; padding:8px 13px; border-radius:10px;
   background:var(--panel-2); color:var(--text); border:1px solid var(--line); cursor:pointer; font-family:inherit;
-  text-decoration:none; transition:.15s;
+  text-decoration:none; transition:.15s; line-height:1.3;
 }
-.btn:hover{border-color:rgba(255,255,255,.25); text-decoration:none; color:var(--text)}
-.btn.accent{background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#0a0c11; border-color:transparent; font-weight:700}
-.section-title{font-size:13px; color:var(--muted); margin:18px 0 8px; letter-spacing:.3px; text-transform:uppercase}
+.btn:hover{border-color:rgba(255,255,255,.25); text-decoration:none; color:var(--text); background:#202839}
+.btn.accent{background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#170c12; border-color:transparent; font-weight:800; box-shadow:0 6px 18px rgba(255,77,109,.22)}
+.btn.accent:hover{filter:brightness(1.06); color:#170c12}
+.section-title{
+  display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); margin:20px 0 9px;
+  letter-spacing:.4px; font-weight:600;
+}
+.section-title::after{content:""; flex:1; height:1px; background:var(--line)}
 .gallery{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px}
-.gallery a{display:block; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#0d1017; aspect-ratio:3/4}
+.gallery a{display:block; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#0c1019; aspect-ratio:3/4; transition:.15s}
+.gallery a:hover{border-color:rgba(255,77,109,.5); transform:translateY(-1px)}
 .gallery img{width:100%; height:100%; object-fit:cover; display:block}
 .live-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px}
-.live-item{border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#0d1017}
+.live-item{border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#0c1019}
 .live-item img{width:100%; display:block; aspect-ratio:3/4; object-fit:cover}
 .live-item video{width:100%; display:block; background:#000}
 .parts{display:flex; flex-direction:column; gap:6px}
 .part{
-  display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; border-radius:10px;
+  display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:11px;
   background:var(--panel-2); border:1px solid var(--line); font-size:13px;
 }
-.part.active{border-color:rgba(34,211,238,.55)}
+.part.active{border-color:rgba(255,77,109,.55); background:rgba(255,77,109,.06)}
 .part .p-title{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.part .p-meta{color:var(--muted); font-size:12px; white-space:nowrap}
-.music-box{display:flex; gap:14px; align-items:center}
-.music-box .m-cover{width:96px; height:96px; border-radius:12px; object-fit:cover; border:1px solid var(--line); background:#0d1017}
+.part .p-meta{color:var(--muted); font-size:12px; white-space:nowrap; display:flex; align-items:center; gap:6px}
+.music-box{
+  display:flex; gap:15px; align-items:center; background:var(--panel-2); border:1px solid var(--line);
+  border-radius:14px; padding:14px;
+}
+.music-box .m-cover{width:92px; height:92px; border-radius:12px; object-fit:cover; border:1px solid var(--line); background:#0c1019; flex:none}
 .music-box .m-info{flex:1; min-width:0}
-.music-box .m-title{font-size:16px; font-weight:600; margin:0 0 4px}
-.music-box .m-sub{font-size:13px; color:var(--muted); margin:0 0 8px}
+.music-box .m-title{font-size:16px; font-weight:700; margin:0 0 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.music-box .m-sub{font-size:13px; color:var(--muted); margin:0 0 10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 audio{width:100%; height:36px}
 .backups{display:flex; flex-direction:column; gap:6px}
-.backups .bk{display:flex; gap:8px; align-items:center; font-size:12.5px; color:var(--muted); word-break:break-all}
-.backups .bk a{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-details.raw{margin-top:16px; border-top:1px solid var(--line); padding-top:12px}
-details.raw summary{cursor:pointer; font-size:13px; color:var(--muted); user-select:none}
-details.raw pre{
-  margin:10px 0 0; max-height:340px; overflow:auto; background:#0d1017; border:1px solid var(--line);
-  border-radius:10px; padding:12px; font-size:12px; line-height:1.5; color:#c7d2fe; white-space:pre-wrap; word-break:break-all;
+.backups .bk{
+  display:flex; gap:8px; align-items:center; font-size:12.5px; color:var(--muted); word-break:break-all;
+  background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:7px 10px;
 }
+.backups .bk .bk-label{flex:none; font-size:11.5px; color:#ffb3c1; background:var(--accent-soft); border-radius:999px; padding:1px 8px}
+.backups .bk a{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted)}
+.backups .bk a:hover{color:var(--text)}
+.backups .bk .btn{padding:4px 9px; font-size:12px}
+details.raw{margin-top:18px; border-top:1px solid var(--line); padding-top:14px}
+details.raw summary{cursor:pointer; font-size:13px; color:var(--muted); user-select:none; display:flex; align-items:center; gap:6px}
+details.raw summary:hover{color:var(--text)}
+details.raw pre{
+  margin:10px 0 0; max-height:340px; overflow:auto; background:#0a0d14; border:1px solid var(--line);
+  border-radius:11px; padding:13px; font-size:12px; line-height:1.55; color:#c9d4f5; white-space:pre-wrap; word-break:break-all;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+.empty{padding:34px 18px; text-align:center; color:var(--muted-2); font-size:13px}
+.empty .big{font-size:34px; margin-bottom:8px; opacity:.7}
 .toast{
   position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(10px); opacity:0; pointer-events:none;
-  background:#1b2030; border:1px solid var(--line); color:var(--text); padding:9px 16px; border-radius:999px;
-  font-size:13px; transition:.2s; z-index:9; box-shadow:0 10px 30px rgba(0,0,0,.5);
+  background:#1e2536; border:1px solid var(--line); color:var(--text); padding:9px 16px; border-radius:999px;
+  font-size:13px; transition:.2s; z-index:9; box-shadow:0 12px 32px rgba(0,0,0,.55);
 }
 .toast.show{opacity:1; transform:translateX(-50%)}
-footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
+footer{margin-top:30px; text-align:center; font-size:12px; color:var(--muted-2); line-height:1.8}
+footer a{color:var(--muted)}
 @media (max-width:640px){
-  .wrap{padding:18px 14px 44px}
-  .input-row{flex-direction:column}
-  button.primary{padding:12px 18px}
+  .wrap{padding:16px 12px 44px}
+  .input-row{flex-wrap:wrap}
+  .input-icon{display:none}
+  textarea#urlInput{min-height:44px; padding:10px 8px; flex:1 1 100%}
+  button.primary{width:100%; justify-content:center}
   .brand p{display:none}
+  .card{padding:16px}
+  .title{font-size:17px}
+  .music-box{flex-direction:column; align-items:flex-start}
+  .top-btn span{display:none}
 }
 </style>
 </head>
@@ -195,35 +257,46 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
         <p>去水印直链 · 视频 / 图集 / 实况 / 音乐</p>
       </div>
     </div>
-    <a class="link" href="https://github.com/jiuhunwl/short_videos" target="_blank" rel="noopener">源项目 ↗</a>
+    <div class="top-links">
+      <a class="top-btn" id="apiBtn" href="/api" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg><span>接口</span></a>
+      <a class="top-btn" href="https://github.com/jiuhunwl/short_videos" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg><span>源项目</span></a>
+    </div>
   </header>
 
   <section class="panel">
-    <div class="platforms" id="platforms"></div>
+    <div class="panel-head">
+      <div class="platforms" id="platforms"></div>
+    </div>
     <div class="input-row">
-      <textarea id="urlInput" rows="2" placeholder="粘贴分享链接或整段分享文案，例如 https://v.douyin.com/xxxx/ …" autocomplete="off" spellcheck="false"></textarea>
-      <button class="primary" id="parseBtn">解析</button>
+      <div class="input-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
+      <textarea id="urlInput" rows="1" placeholder="粘贴分享链接或整段分享文案，例如 https://v.douyin.com/xxxx/ …" autocomplete="off" spellcheck="false"></textarea>
+      <button class="primary" id="parseBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>解析</button>
     </div>
-    <div class="opts" id="neteaseOpts" hidden>
-      <label for="levelSel">音质</label>
-      <select id="levelSel">
-        <option value="standard">标准 standard</option>
-        <option value="exhigh">极高 exhigh</option>
-        <option value="lossless">无损 lossless</option>
-        <option value="hires">Hi-Res hires</option>
-        <option value="sky">沉浸环绕声 sky</option>
-        <option value="jyeffect">高清环绕声 jyeffect</option>
-        <option value="jymaster">超清母带 jymaster</option>
-      </select>
+    <div class="row-meta">
+      <div class="hint" id="hint">支持抖音、小红书、快手、微博、今日头条、B站、皮皮搞笑、皮皮虾、最右、即梦 AI、豆包对话、网易云音乐；自动识别覆盖前 9 个视频平台。</div>
+      <div class="opts" id="neteaseOpts" hidden>
+        <label for="levelSel">音质</label>
+        <select id="levelSel">
+          <option value="standard">标准 standard</option>
+          <option value="exhigh">极高 exhigh</option>
+          <option value="lossless">无损 lossless</option>
+          <option value="hires">Hi-Res hires</option>
+          <option value="sky">沉浸环绕声 sky</option>
+          <option value="jyeffect">高清环绕声 jyeffect</option>
+          <option value="jymaster">超清母带 jymaster</option>
+        </select>
+      </div>
     </div>
-    <div class="hint" id="hint">支持抖音、小红书、快手、微博、今日头条、B站、皮皮搞笑、皮皮虾、最右、即梦 AI、豆包对话、网易云音乐；自动识别覆盖前 9 个视频平台。</div>
     <div class="history" id="history" hidden></div>
   </section>
 
   <div class="status" id="status" hidden></div>
   <section class="result" id="result" hidden></section>
 
-  <footer>short-videos-workers · Cloudflare Workers · 解析结果版权归原作者及平台所有</footer>
+  <footer>
+    short-videos-workers · Cloudflare Workers · 解析结果版权归原作者及平台所有<br>
+    <a href="/api" target="_blank" rel="noopener">/api</a> · <a href="https://github.com/jiuhunwl/short_videos" target="_blank" rel="noopener">short_videos</a>
+  </footer>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -247,6 +320,20 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     { id: "netease", name: "网易云", path: "/api/netease" }
   ];
 
+  var ICONS = {
+    play: '<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+    download: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>',
+    link: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    copy: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    proxy: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
+    code: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6"/><path d="M8 6l-6 6 6 6"/></svg>',
+    clock: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    music: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    image: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
+    check: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
+    alert: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>'
+  };
+
   var state = { platform: "auto", loading: false };
   var $ = function (id) { return document.getElementById(id); };
   var inputEl = $("urlInput"), btnEl = $("parseBtn"), statusEl = $("status"), resultEl = $("result");
@@ -256,6 +343,12 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     var e = document.createElement(tag);
     if (cls) e.className = cls;
     if (text !== undefined && text !== null) e.textContent = String(text);
+    return e;
+  }
+  function elHtml(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    e.innerHTML = html;
     return e;
   }
 
@@ -299,19 +392,27 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
   function safeMediaUrl(u) { return isHttpUrl(u) ? proxyUrl(u, false) : u; }
   function safeImageUrl(u) { return isHttpUrl(u) ? proxyImageUrl(u) : u; }
 
+  function placeholderFor(id) {
+    if (id === "netease") return "输入歌曲 ID 或网易云链接，例如 347230 或 https://music.163.com/song?id=347230";
+    if (id === "jimeng") return "输入即梦作品 ID 或分享链接，例如 1234567890123456";
+    if (id === "doubao") return "粘贴豆包对话分享链接";
+    return "粘贴分享链接或整段分享文案，例如 https://v.douyin.com/xxxx/ …";
+  }
+
   function renderPlatforms() {
     var box = $("platforms");
     box.innerHTML = "";
     PLATFORMS.forEach(function (p) {
-      var b = el("button", "chip" + (state.platform === p.id ? " active" : ""), p.name);
+      var b = el("button", "chip" + (state.platform === p.id ? " active" : ""));
       b.type = "button";
+      b.appendChild(el("span", "dot"));
+      b.appendChild(document.createTextNode(p.name));
       b.addEventListener("click", function () {
         state.platform = p.id;
         renderPlatforms();
         neteaseOpts.hidden = p.id !== "netease";
-        inputEl.placeholder = p.id === "netease"
-          ? "输入歌曲 ID 或网易云链接，例如 347230 或 https://music.163.com/song?id=347230"
-          : "粘贴分享链接或整段分享文案…";
+        inputEl.placeholder = placeholderFor(p.id);
+        $("hint").hidden = p.id === "netease";
       });
       box.appendChild(b);
     });
@@ -358,8 +459,8 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
       vm.authorName = raw.ar_name || "";
       vm.desc = raw.al_name ? ("专辑：" + raw.al_name) : "";
       vm.cover = raw.pic || "";
-      vm.music = { title: raw.name || "", author: raw.ar_name || "", url: raw.url || "", cover: raw.pic || "" };
-      vm.videoUrl = raw.url || "";
+      vm.music = { title: raw.name || "", author: raw.ar_name || "", url: safeMediaUrl(raw.url || ""), cover: raw.pic || "" };
+      vm.videoUrl = safeMediaUrl(raw.url || "");
       if (raw.level) vm.meta.push(["音质", raw.level]);
       if (raw.size) vm.meta.push(["大小", raw.size]);
       vm.lyric = raw.lyric || ""; vm.tlyric = raw.tlyric || "";
@@ -370,7 +471,7 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     if (raw && (Array.isArray(raw.images) || Array.isArray(raw.videos))) {
       (raw.images || []).forEach(pushImage);
       var vids = raw.videos || [];
-      if (vids.length) { vm.videoUrl = vids[0]; vm.kind = "video"; vm.badge = "视频"; }
+      if (vids.length) { vm.videoUrl = safeMediaUrl(vids[0]); vm.kind = "video"; vm.badge = "视频"; }
       for (var vi = 1; vi < vids.length; vi++) pushBackup(vids[vi], "备选视频 " + vi);
       if (vm.kind === "video" && vm.images.length) { vm.badge = "视频 + 图片"; }
       else if (vm.images.length) { vm.kind = "images"; vm.badge = "图集"; }
@@ -428,7 +529,7 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     // B 站分 P
     if (isBili && Array.isArray(d.videos)) {
       d.videos.forEach(function (v) {
-        if (v && v.url) vm.parts.push({ title: v.title || ("P" + (v.index || "")), duration: v.duration || 0, url: v.url });
+        if (v && v.url) vm.parts.push({ title: v.title || ("P" + (v.index || "")), duration: v.duration || 0, url: safeMediaUrl(v.url) });
       });
       if (!vm.videoUrl && vm.parts.length) vm.videoUrl = vm.parts[0].url;
       if (vm.parts.length) vm.kind = "video";
@@ -461,16 +562,20 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     return vm;
   }
 
-  function actionLink(label, href, accent, download) {
-    var a = el("a", "btn" + (accent ? " accent" : ""), label);
+  function actionLink(label, icon, href, accent, download) {
+    var a = el("a", "btn" + (accent ? " accent" : ""));
     a.href = href; a.target = "_blank"; a.rel = "noopener";
     if (download) a.setAttribute("download", "");
+    if (icon) a.innerHTML = icon;
+    a.appendChild(document.createTextNode(label));
     return a;
   }
 
-  function actionButton(label, onClick) {
-    var b = el("button", "btn", label);
+  function actionButton(label, icon, onClick) {
+    var b = el("button", "btn");
     b.type = "button"; b.addEventListener("click", onClick);
+    if (icon) b.innerHTML = icon;
+    b.appendChild(document.createTextNode(label));
     return b;
   }
 
@@ -479,11 +584,14 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     var card = el("div", "card");
 
     var head = el("div");
-    head.appendChild(el("span", "badge", vm.badge));
+    var badge = el("span", "badge ok");
+    badge.innerHTML = ICONS.check;
+    badge.appendChild(document.createTextNode(vm.badge));
+    head.appendChild(badge);
     if (vm.title) head.appendChild(el("h2", "title", vm.title));
     if (vm.desc) {
       var p = el("p", "", vm.desc);
-      p.style.cssText = "margin:0 0 10px;color:var(--muted);font-size:13.5px;white-space:pre-wrap;word-break:break-word";
+      p.style.cssText = "margin:0 0 12px;color:var(--muted);font-size:13.5px;white-space:pre-wrap;word-break:break-word";
       head.appendChild(p);
     }
     card.appendChild(head);
@@ -602,18 +710,18 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
 
       var actions = el("div", "actions");
       if (vm.kind !== "music") {
-        dlLink = actionLink("下载视频", downloadUrlFor(vm.videoUrl), true, true);
-        proxyPlayLink = actionLink("代理播放", proxyPlayFor(vm.videoUrl), false);
-        directLink = actionLink("直链打开", vm.videoUrl, false);
-        copyLinkBtn = actionButton("复制直链", function () { copyText(sources[curIndex] ? sources[curIndex].url : vm.videoUrl); });
+        dlLink = actionLink("下载视频", ICONS.download, downloadUrlFor(vm.videoUrl), true, true);
+        proxyPlayLink = actionLink("代理播放", ICONS.proxy, proxyPlayFor(vm.videoUrl), false);
+        directLink = actionLink("直链打开", ICONS.link, vm.videoUrl, false);
+        copyLinkBtn = actionButton("复制直链", ICONS.copy, function () { copyText(sources[curIndex] ? sources[curIndex].url : vm.videoUrl); });
         actions.appendChild(dlLink);
         actions.appendChild(proxyPlayLink);
         actions.appendChild(directLink);
         actions.appendChild(copyLinkBtn);
       } else {
-        dlLink = actionLink("下载音频", downloadUrlFor(vm.videoUrl), true, true);
-        directLink = actionLink("直链打开", vm.videoUrl, false);
-        copyLinkBtn = actionButton("复制直链", function () { copyText(vm.videoUrl); });
+        dlLink = actionLink("下载音频", ICONS.download, downloadUrlFor(vm.videoUrl), true, true);
+        directLink = actionLink("直链打开", ICONS.link, vm.videoUrl, false);
+        copyLinkBtn = actionButton("复制直链", ICONS.copy, function () { copyText(vm.videoUrl); });
         actions.appendChild(dlLink);
         actions.appendChild(directLink);
         actions.appendChild(copyLinkBtn);
@@ -636,19 +744,15 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
         left.appendChild(el("div", "p-title", "P" + (idx + 1) + " · " + part.title));
         row.appendChild(left);
         var right = el("div", "p-meta", part.duration ? (part.duration + "s") : "");
-        var play = el("button", "btn", "播放");
-        play.type = "button";
-        play.addEventListener("click", function () {
+        var play = actionButton("播放", ICONS.play, function () {
           clearTimeout(switchTimer);
           if (player) { player.src = part.url; if (vm.cover) player.poster = vm.cover; player.load(); player.play().catch(function () {}); }
           if (lineHint) lineHint.textContent = "当前播放：P" + (idx + 1) + " · " + part.title;
           Array.prototype.forEach.call(parts.children, function (c) { c.classList.remove("active"); });
           row.classList.add("active");
         });
-        var dl = actionLink("下载", proxyUrl(part.url, true), false, true);
-        right.appendChild(document.createTextNode(" "));
+        var dl = actionLink("下载", ICONS.download, downloadUrlFor(part.url), false, true);
         right.appendChild(play);
-        right.appendChild(document.createTextNode(" "));
         right.appendChild(dl);
         row.appendChild(right);
         parts.appendChild(row);
@@ -733,11 +837,10 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
       var bk = el("div", "backups");
       vm.backups.forEach(function (b) {
         var row = el("div", "bk");
-        row.appendChild(el("span", "", b.label || "备选"));
+        row.appendChild(el("span", "bk-label", b.label || "备选"));
         var a = el("a", "", b.url); a.href = b.url; a.target = "_blank"; a.rel = "noopener";
         row.appendChild(a);
-        var cp = el("button", "btn", "复制"); cp.type = "button";
-        cp.addEventListener("click", function () { copyText(b.url); });
+        var cp = actionButton("复制", ICONS.copy, function () { copyText(b.url); });
         row.appendChild(cp);
         bk.appendChild(row);
       });
@@ -749,9 +852,8 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     rawDet.appendChild(el("summary", "", "原始 JSON 响应"));
     var rawPre = el("pre", "", JSON.stringify(raw, null, 2));
     rawDet.appendChild(rawPre);
-    var copyRaw = el("button", "btn", "复制 JSON"); copyRaw.type = "button";
+    var copyRaw = actionButton("复制 JSON", ICONS.code, function () { copyText(JSON.stringify(raw, null, 2)); });
     copyRaw.style.marginTop = "10px";
-    copyRaw.addEventListener("click", function () { copyText(JSON.stringify(raw, null, 2)); });
     rawDet.appendChild(copyRaw);
     card.appendChild(rawDet);
 
@@ -766,7 +868,11 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     if (kind === "loading") {
       statusEl.appendChild(el("span", "spinner"));
       statusEl.appendChild(el("span", "", text || "解析中…"));
+    } else if (kind === "error") {
+      statusEl.innerHTML = ICONS.alert;
+      statusEl.appendChild(el("span", "", text || ""));
     } else {
+      statusEl.innerHTML = ICONS.check;
       statusEl.appendChild(el("span", "", text || ""));
     }
   }
@@ -786,20 +892,28 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     historyEl.innerHTML = "";
     if (!list.length) { historyEl.hidden = true; return; }
     historyEl.hidden = false;
-    historyEl.appendChild(el("span", "label", "最近："));
+    var label = el("span", "label");
+    label.innerHTML = ICONS.clock;
+    label.appendChild(document.createTextNode("最近"));
+    historyEl.appendChild(label);
     list.forEach(function (h) {
-      var b = el("button", "", (h.title ? h.title.slice(0, 18) + " · " : "") + h.input.slice(0, 42));
+      var b = el("button", "hitem", (h.title ? h.title.slice(0, 18) + " · " : "") + h.input.slice(0, 42));
       b.type = "button";
       b.title = h.input;
       b.addEventListener("click", function () {
         state.platform = h.platform || "auto";
         renderPlatforms();
         neteaseOpts.hidden = state.platform !== "netease";
+        inputEl.placeholder = placeholderFor(state.platform);
         inputEl.value = h.input;
         runParse();
       });
       historyEl.appendChild(b);
     });
+    var clear = el("button", "hclear", "清空");
+    clear.type = "button";
+    clear.addEventListener("click", function () { try { localStorage.removeItem("sv_history_v1"); } catch (e) {} renderHistory(); });
+    historyEl.appendChild(clear);
   }
 
   function runParse() {
@@ -832,10 +946,12 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
         if (!ok) {
           var msg = (raw && (raw.msg || raw.error || raw.message)) || ("解析失败（HTTP " + r.status + "）");
           setStatus("error", msg);
-          // 仍然展示原始 JSON 方便排查
           resultEl.innerHTML = "";
           var card = el("div", "card");
-          card.appendChild(el("span", "badge", "失败"));
+          var badge = el("span", "badge err");
+          badge.innerHTML = ICONS.alert;
+          badge.appendChild(document.createTextNode("解析失败"));
+          card.appendChild(badge);
           card.appendChild(el("h2", "title", msg));
           var det = el("details", "raw"); det.open = true;
           det.appendChild(el("summary", "", "原始 JSON 响应"));
@@ -858,7 +974,7 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
         clearTimeout(timer);
         state.loading = false;
         btnEl.disabled = false;
-        btnEl.textContent = "解析";
+        btnEl.innerHTML = ICONS.play.replace('<svg class="ic"', '<svg class="ic" style="width:14px;height:14px"') + "解析";
       });
   }
 
@@ -868,6 +984,14 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
   });
   renderPlatforms();
   renderHistory();
+
+  // 空状态占位
+  (function emptyHint() {
+    var e = el("div", "empty");
+    e.innerHTML = '<div class="big">▶</div>粘贴任意平台的分享链接或整段分享文案，点击「解析」<br>视频将直接在下方播放，并可直接下载';
+    resultEl.appendChild(e);
+    resultEl.hidden = false;
+  })();
 })();
 </script>
 </body>
