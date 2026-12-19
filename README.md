@@ -14,17 +14,17 @@
 | 平台 | 路由 | 说明 |
 |---|---|---|
 | 抖音 | `GET/POST /api/douyin?url=` | 视频 / 图集 / 实况，原画直链、多档备选直链 |
-| 小红书 | `GET/POST /api/xiaohongshu?url=` | 视频 / 图集 / 实况 |
-| 快手 | `GET/POST /api/kuaishou?url=` | 视频 / 图集 |
+| 小红书 | `GET/POST /api/xiaohongshu?url=` | 视频 / 图集 / 实况（⚠️ CF 上不可用，国内部署可用） |
+| 快手 | `GET/POST /api/kuaishou?url=` | 视频 / 图集（⚠️ CF 上不可用，国内部署可用） |
 | 微博 | `GET/POST /api/weibo?url=` | 视频，多画质选择，媒体默认经 `/api/proxy` 转发 |
 | 今日头条 | `GET/POST /api/toutiao?url=` | 视频 |
-| 哔哩哔哩 | `GET/POST /api/bilibili?url=` | 视频、分 P 合集 |
+| 哔哩哔哩 | `GET/POST /api/bilibili?url=` | 视频、分 P 合集（⚠️ CF 上不可用，国内部署可用） |
 | 皮皮搞笑 | `GET/POST /api/pipigx?url=` | 视频 |
 | 皮皮虾 | `GET/POST /api/ppxia?url=` | 视频 / 图集 |
 | 最右 | `GET/POST /api/zuiyou?url=` | 视频 |
 | 即梦 AI | `GET/POST /api/jimeng` | 视频，入参 `id` 或 `url`（JSON / 表单 / 纯文本） |
 | 豆包对话 | `GET/POST /api/doubao/duihua?url=` | 对话中的无水印图片 / 视频 |
-| 网易云音乐 | `GET/POST /api/netease`（别名 `/api/wyy`） | 参数 `ids` 或 `url` + `level` + `type=text\|down\|json` |
+| 网易云音乐 | `GET/POST /api/netease`（别名 `/api/wyy`） | 参数 `ids` 或 `url` + `level` + `type=text\|down\|json`（⚠️ CF 上不可用，国内部署可用） |
 | 聚合入口 | `GET/POST /api/sv?url=` | 按链接关键词自动分发到单平台 |
 | 媒体代理 | `GET /api/proxy?proxyurl=&type=&mediatype=&download=` | 流式转发，解决防盗链 403 |
 
