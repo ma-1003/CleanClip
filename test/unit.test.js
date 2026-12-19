@@ -20,6 +20,7 @@ import {
 import { extractItemIdFromUrl } from "../src/platforms/jimeng.js";
 import { md5Hex, aesEcbPkcs7Hex } from "../src/platforms/netease.js";
 import { matchPlatform } from "../src/platforms/sv.js";
+import { formatPost } from "../src/platforms/pipigx.js";
 
 test("input: extractFirstUrl from share text", () => {
   assert.equal(
@@ -129,6 +130,18 @@ test("netease: md5 and aes-128-ecb helpers", () => {
   const decipher = createDecipheriv("aes-128-ecb", Buffer.from("e82ckenh8dichen8", "utf8"), null);
   const plain = Buffer.concat([decipher.update(Buffer.from(hex, "hex")), decipher.final()]).toString("utf8");
   assert.equal(plain, "hello world");
+});
+
+test("pipigx: formatPost handles object-keyed videos map", () => {
+  const data = formatPost({
+    content: "西游话事人",
+    videos: { "2331225302": { thumb: 2331225302, url: "http://v.example/1" } },
+  });
+  assert.deepEqual(data, {
+    title: "西游话事人",
+    cover: "https://file.ippzone.com/img/frame/id/2331225302",
+    video: "http://v.example/1",
+  });
 });
 
 test("sv: matchPlatform keywords", () => {

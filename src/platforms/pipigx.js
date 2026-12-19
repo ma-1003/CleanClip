@@ -28,6 +28,21 @@ function extractParamsFromUrl(input) {
   return null;
 }
 
+/** 从上游 data.post 提取结果；videos 可能是数组，也可能是以视频 id 为 key 的对象 */
+export function formatPost(json) {
+  const rawVideos = json?.videos;
+  const videos = Array.isArray(rawVideos)
+    ? rawVideos.filter((v) => v && typeof v === "object")
+    : rawVideos && typeof rawVideos === "object"
+      ? Object.values(rawVideos).filter((v) => v && typeof v === "object")
+      : [];
+  return {
+    title: json?.content,
+    cover: `https://file.ippzone.com/img/frame/id/${videos[0]?.thumb ?? ""}`,
+    video: videos[0]?.url,
+  };
+}
+
 export async function handle(request, env) {
   const input = await readInputUrl(request);
   if (!input) {
@@ -80,12 +95,5 @@ export async function handle(request, env) {
     return jsonResponse(envelope(500, "响应中缺少 data.post 字段"), 500);
   }
 
-  const json = decoded.data.post;
-  const videos = Array.isArray(json.videos) ? json.videos.filter((v) => v && typeof v === "object") : [];
-  const data = {
-    title: json.content,
-    cover: `https://file.ippzone.com/img/frame/id/${videos[0]?.thumb ?? ""}`,
-    video: videos[0]?.url,
-  };
-  return jsonResponse(envelope(200, "解析成功", data), 200);
+  return jsonResponse(envelope(200, "解析成功", formatPost(decoded.data.post)), 200);
 }
