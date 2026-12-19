@@ -20,7 +20,7 @@ function baseHeaders(ua) {
   };
 }
 
-async function request(url, { ua = DESKTOP_UA, cookie = "" } = {}) {
+async function fetchPage(url, { ua = DESKTOP_UA, cookie = "" } = {}) {
   const headers = baseHeaders(ua);
   if (cookie) {
     headers.cookie = cookie;
@@ -311,7 +311,7 @@ export async function handle(request, env) {
     return jsonResponse(envelope(400, `链接格式错误，无法提取ID。处理后的链接: ${url}`), 200);
   }
 
-  const response = await request(url, { ua: DESKTOP_UA, cookie });
+  const response = await fetchPage(url, { ua: DESKTOP_UA, cookie });
   if (!response) {
     return jsonResponse(envelope(500, "请求失败"), 200);
   }
@@ -319,7 +319,7 @@ export async function handle(request, env) {
   let data = extractJson(response, id);
 
   if (!data) {
-    const retryResponse = await request(url, { ua: MOBILE_UA, cookie });
+    const retryResponse = await fetchPage(url, { ua: MOBILE_UA, cookie });
     if (retryResponse) {
       data = extractJson(retryResponse, id);
     }
@@ -334,7 +334,7 @@ export async function handle(request, env) {
     }
     if (token) {
       const apiUrl = `https://www.xiaohongshu.com/discovery/item/${id}?app_platform=android&ignoreEngage=true&app_version=8.69.5&share_from_user_hidden=true&xsec_source=app_share&type=video&xsec_token=${token}`;
-      const apiResponse = await request(apiUrl, { ua: DESKTOP_UA, cookie });
+      const apiResponse = await fetchPage(apiUrl, { ua: DESKTOP_UA, cookie });
       if (apiResponse) {
         data = extractJson(apiResponse, id);
       }
