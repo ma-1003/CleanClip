@@ -24,12 +24,12 @@ const LEVELS = {
   jymaster: "超清母带",
 };
 
-function md5Hex(text) {
+export function md5Hex(text) {
   return createHash("md5").update(text, "utf8").digest("hex");
 }
 
 /** AES-128-ECB + PKCS7，返回小写 hex（与 Python cryptography 默认填充一致） */
-function aesEcbPkcs7Hex(text, key) {
+export function aesEcbPkcs7Hex(text, key) {
   const cipher = createCipheriv("aes-128-ecb", Buffer.from(key, "utf8"), null);
   return Buffer.concat([cipher.update(text, "utf8"), cipher.final()]).toString("hex");
 }
