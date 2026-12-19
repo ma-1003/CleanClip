@@ -120,6 +120,14 @@ button.primary[disabled]{opacity:.55; cursor:wait}
 }
 .player-wrap{position:relative; border-radius:12px; overflow:hidden; background:#000; border:1px solid var(--line)}
 video.player{display:block; width:100%; max-height:70vh; background:#000}
+.srcbar{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+.srcbtn{
+  appearance:none; border:1px solid var(--line); background:var(--panel-2); color:var(--muted);
+  padding:4px 11px; border-radius:999px; font-size:12px; cursor:pointer; font-family:inherit; transition:.15s;
+}
+.srcbtn:hover{color:var(--text); border-color:rgba(255,255,255,.25)}
+.srcbtn.active{color:#0a0c11; background:linear-gradient(135deg,var(--accent),var(--accent-2)); border-color:transparent; font-weight:600}
+.srchint{font-size:12px; color:var(--muted); margin-top:6px; min-height:16px}
 .cover{width:100%; max-height:420px; object-fit:contain; background:#0d1017; border-radius:12px; border:1px solid var(--line)}
 .actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
 .btn{
@@ -483,26 +491,101 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
 
     // 视频播放器
     if (vm.videoUrl) {
+      var sources = [];
+      (function () {
+        function addSource(u, label) {
+          if (!u || typeof u !== "string") return;
+          for (var si = 0; si < sources.length; si++) if (sources[si].url === u) return;
+          sources.push({ url: u, label: label || "" });
+        }
+        addSource(vm.videoUrl, vm.kind === "music" ? "音频" : "主线路");
+        if (vm.kind !== "music") {
+          vm.backups.forEach(function (b, i) { addSource(b.url, b.label || ("备选 " + (i + 1))); });
+        }
+      })();
+
       var wrap = el("div", "player-wrap");
       var video = el("video", "player");
       video.controls = true; video.playsInline = true; video.preload = "metadata";
       if (vm.cover) video.poster = vm.cover;
-      video.src = vm.videoUrl;
       wrap.appendChild(video);
       card.appendChild(wrap);
 
+      var srcBar = null, lineHint = null, dlLink = null, proxyPlayLink = null, directLink = null, copyLinkBtn = null;
+      var curIndex = 0, switchTimer = null;
+
+      function updateActions() {
+        var u = sources[curIndex] ? sources[curIndex].url : vm.videoUrl;
+        if (dlLink) dlLink.href = proxyUrl(u, true);
+        if (proxyPlayLink) proxyPlayLink.href = proxyUrl(u, false);
+        if (directLink) directLink.href = u;
+      }
+
+      function applySource(idx, auto) {
+        if (idx < 0 || idx >= sources.length) return;
+        curIndex = idx;
+        var s = sources[idx];
+        if (vm.cover) video.poster = vm.cover;
+        video.src = s.url;
+        try { video.load(); } catch (e) {}
+        if (srcBar) {
+          Array.prototype.forEach.call(srcBar.children, function (b, bi) {
+            b.classList.toggle("active", bi === idx);
+          });
+        }
+        if (lineHint) lineHint.textContent = "当前线路：" + (s.label || ("线路 " + (idx + 1)));
+        updateActions();
+        if (auto && idx > 0) toast("当前线路无法播放，已自动切换到 " + (s.label || ("备选 " + idx)));
+        clearTimeout(switchTimer);
+        // 兜底：8 秒还没拿到元数据（编码不支持或线路挂起）就自动切下一条
+        switchTimer = setTimeout(function () {
+          if (video.readyState === 0 && curIndex + 1 < sources.length) applySource(curIndex + 1, true);
+        }, 8000);
+      }
+
+      video.addEventListener("loadedmetadata", function () { clearTimeout(switchTimer); });
+      video.addEventListener("error", function () {
+        clearTimeout(switchTimer);
+        if (curIndex + 1 < sources.length) {
+          applySource(curIndex + 1, true);
+        } else if (lineHint) {
+          lineHint.textContent = "所有线路都无法播放，可尝试代理播放或直接下载";
+        }
+      });
+
+      if (vm.kind !== "music" && sources.length > 1) {
+        srcBar = el("div", "srcbar");
+        sources.forEach(function (s, i) {
+          var b = el("button", "srcbtn" + (i === 0 ? " active" : ""), s.label || ("线路 " + (i + 1)));
+          b.type = "button";
+          b.addEventListener("click", function () { applySource(i, false); });
+          srcBar.appendChild(b);
+        });
+        card.appendChild(srcBar);
+        lineHint = el("div", "srchint", "");
+        card.appendChild(lineHint);
+      }
+
       var actions = el("div", "actions");
       if (vm.kind !== "music") {
-        actions.appendChild(actionLink("下载视频", proxyUrl(vm.videoUrl, true), true, true));
-        actions.appendChild(actionLink("代理播放", proxyUrl(vm.videoUrl, false), false));
-        actions.appendChild(actionLink("直链打开", vm.videoUrl, false));
-        actions.appendChild(actionButton("复制直链", function () { copyText(vm.videoUrl); }));
+        dlLink = actionLink("下载视频", proxyUrl(vm.videoUrl, true), true, true);
+        proxyPlayLink = actionLink("代理播放", proxyUrl(vm.videoUrl, false), false);
+        directLink = actionLink("直链打开", vm.videoUrl, false);
+        copyLinkBtn = actionButton("复制直链", function () { copyText(sources[curIndex] ? sources[curIndex].url : vm.videoUrl); });
+        actions.appendChild(dlLink);
+        actions.appendChild(proxyPlayLink);
+        actions.appendChild(directLink);
+        actions.appendChild(copyLinkBtn);
       } else {
-        actions.appendChild(actionLink("下载音频", vm.videoUrl, true, true));
-        actions.appendChild(actionLink("直链打开", vm.videoUrl, false));
-        actions.appendChild(actionButton("复制直链", function () { copyText(vm.videoUrl); }));
+        dlLink = actionLink("下载音频", vm.videoUrl, true, true);
+        directLink = actionLink("直链打开", vm.videoUrl, false);
+        copyLinkBtn = actionButton("复制直链", function () { copyText(vm.videoUrl); });
+        actions.appendChild(dlLink);
+        actions.appendChild(directLink);
+        actions.appendChild(copyLinkBtn);
       }
       card.appendChild(actions);
+      applySource(0, false);
     } else if (vm.cover && vm.kind !== "images" && vm.kind !== "live") {
       var cov = el("img", "cover"); cov.src = vm.cover; cov.alt = ""; cov.loading = "lazy"; cov.referrerPolicy = "no-referrer";
       card.appendChild(cov);
@@ -522,7 +605,9 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
         var play = el("button", "btn", "播放");
         play.type = "button";
         play.addEventListener("click", function () {
-          if (player) { player.src = part.url; if (vm.cover) player.poster = vm.cover; player.play().catch(function () {}); }
+          clearTimeout(switchTimer);
+          if (player) { player.src = part.url; if (vm.cover) player.poster = vm.cover; player.load(); player.play().catch(function () {}); }
+          if (lineHint) lineHint.textContent = "当前播放：P" + (idx + 1) + " · " + part.title;
           Array.prototype.forEach.call(parts.children, function (c) { c.classList.remove("active"); });
           row.classList.add("active");
         });
