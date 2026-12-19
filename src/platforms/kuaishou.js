@@ -45,11 +45,15 @@ async function curlRequest(url, cookie) {
     const response = await fetchWithTimeout(url, { method: "GET", headers, redirect: "follow" }, 15000);
     if (!response.ok) {
       await response.body?.cancel().catch(() => {});
-      return "";
+      return { text: "", status: response.status, error: "" };
     }
-    return await response.text();
-  } catch {
-    return "";
+    return { text: await response.text(), status: response.status, error: "" };
+  } catch (error) {
+    return {
+      text: "",
+      status: 0,
+      error: error?.name === "AbortError" ? "请求超时" : String(error?.message || error),
+    };
   }
 }
 
@@ -254,10 +258,14 @@ export async function handle(request, env) {
     return jsonResponse(envelope(400, "无法获取有效链接"), 200);
   }
 
-  const pageContent = await curlRequest(redirectUrl, env?.KS_COOKIE || "");
-  if (!pageContent) {
-    return jsonResponse(envelope(500, "页面内容获取失败"), 200);
+  const pageResult = await curlRequest(redirectUrl, env?.KS_COOKIE || "");
+  if (!pageResult.text) {
+    const detail = pageResult.error
+      ? `请求异常：${pageResult.error}`
+      : `HTTP ${pageResult.status}`;
+    return jsonResponse(envelope(500, `页面内容获取失败（${detail}）`), 200);
   }
+  const pageContent = pageResult.text;
 
   const [contentType, contentId] = extractContentIdAndType(redirectUrl);
   if (!contentId) {
