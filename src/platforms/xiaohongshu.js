@@ -311,12 +311,21 @@ export async function handle(request, env) {
     return jsonResponse(envelope(400, `链接格式错误，无法提取ID。处理后的链接: ${url}`), 200);
   }
 
-  const response = await fetchPage(url, { ua: DESKTOP_UA, cookie });
+  // 部分边缘节点（如 Cloudflare 出口）会被小红书返回无笔记内容的页面壳，
+  // 带一次重试；仍失败则回落到原始响应，交由下方 token 兜底或报错。
+  let response = await fetchPage(url, { ua: DESKTOP_UA, cookie });
   if (!response) {
     return jsonResponse(envelope(500, "请求失败"), 200);
   }
 
   let data = extractJson(response, id);
+  if (!data) {
+    const secondTry = await fetchPage(url, { ua: DESKTOP_UA, cookie });
+    if (secondTry) {
+      response = secondTry;
+      data = extractJson(secondTry, id);
+    }
+  }
 
   if (!data) {
     const retryResponse = await fetchPage(url, { ua: MOBILE_UA, cookie });
@@ -331,6 +340,13 @@ export async function handle(request, env) {
       response.match(/token=(.*?)&/) || response.match(/"xsec_token":\s*"([^"]+)"/);
     if (tokenMatch) {
       token = tokenMatch[1];
+    } else {
+      // 页面壳里没有 token 时，回退到输入链接自带的 xsec_token
+      try {
+        token = new URL(url).searchParams.get("xsec_token") || "";
+      } catch {
+        token = "";
+      }
     }
     if (token) {
       const apiUrl = `https://www.xiaohongshu.com/discovery/item/${id}?app_platform=android&ignoreEngage=true&app_version=8.69.5&share_from_user_hidden=true&xsec_source=app_share&type=video&xsec_token=${token}`;
@@ -344,5 +360,6 @@ export async function handle(request, env) {
   if (data) {
     return jsonResponse(envelope(200, "解析成功", data), 200);
   }
-  return jsonResponse(envelope(404, "解析失败，未找到有效内容"), 200);
+  // 诊断：返回原始响应长度，便于区分「被风控返回壳页」与「解析结构变化」
+  return jsonResponse(envelope(404, `解析失败，未找到有效内容（页面长度 ${response.length}）`), 200);
 }
