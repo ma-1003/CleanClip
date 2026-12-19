@@ -5,6 +5,7 @@ import * as jimeng from "./platforms/jimeng.js";
 import * as doubaoChat from "./platforms/doubao-chat.js";
 import * as pipigx from "./platforms/pipigx.js";
 import * as ppxia from "./platforms/ppxia.js";
+import * as zuiyou from "./platforms/zuiyou.js";
 
 /**
  * 路由表：路径 -> 处理函数 (request, env, ctx) => Response
@@ -17,6 +18,7 @@ const ROUTES = new Map([
   ["/api/doubao/duihua", doubaoChat.handle],
   ["/api/pipigx", pipigx.handle],
   ["/api/ppxia", ppxia.handle],
+  ["/api/zuiyou", zuiyou.handle],
 ]);
 
 function normalizePath(pathname) {
