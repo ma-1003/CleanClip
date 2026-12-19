@@ -1,0 +1,16 @@
+{
+  "name": "short-videos-workers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "short_videos 免 Cookie 解析接口的 Cloudflare Workers 版",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "dry-run": "wrangler deploy --dry-run --outdir dist",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

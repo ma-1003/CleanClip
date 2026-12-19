@@ -1,0 +1,52 @@
+import { CORS_HEADERS, jsonResponse, preflightResponse } from "./lib/response.js";
+
+/**
+ * 路由表：路径 -> 处理函数 (request, env, ctx) => Response
+ * 每接入一个平台，在此登记一条。
+ */
+const ROUTES = new Map();
+
+function normalizePath(pathname) {
+  if (pathname.length > 1 && pathname.endsWith("/")) {
+    return pathname.replace(/\/+$/, "");
+  }
+  return pathname;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    if (request.method === "OPTIONS") {
+      return preflightResponse();
+    }
+
+    const url = new URL(request.url);
+    const path = normalizePath(url.pathname);
+
+    if (path === "/" || path === "/api") {
+      return jsonResponse(
+        {
+          name: "short-videos-api",
+          routes: [...ROUTES.keys()].sort(),
+        },
+        200,
+        { "cache-control": "public, max-age=300" }
+      );
+    }
+
+    const handler = ROUTES.get(path);
+    if (!handler) {
+      return jsonResponse({ code: 404, msg: "接口不存在", data: [] }, 404);
+    }
+
+    try {
+      return await handler(request, env, ctx);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error || "unknown");
+      return jsonResponse(
+        { code: 500, msg: `服务异常：${message}`, data: [] },
+        500,
+        CORS_HEADERS
+      );
+    }
+  },
+};

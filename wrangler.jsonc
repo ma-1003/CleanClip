@@ -1,0 +1,15 @@
+{
+  // short_videos 免 Cookie 解析接口 —— Cloudflare Workers 单 Worker 多路由
+  "name": "short-videos-api",
+  "main": "src/index.js",
+  "compatibility_date": "2025-12-01",
+  // 网易云解析使用 node:crypto 的 md5 / aes-128-ecb
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    // 媒体代理目标域名白名单（逗号分隔的后缀；填 "*" 表示不限制）
+    "PROXY_ALLOWED_SUFFIXES": "douyinvod.com,douyinpic.com,snssdk.com,amemv.com,weibo.com,sinaimg.cn,xhscdn.com,bilivideo.com,yximgs.com,kwimgs.com,ippzone.com,126.net,music.126.net,toutiaoimg.com,pstatp.com,byteimg.com,jianying.com,doubao.com"
+  }
+}
