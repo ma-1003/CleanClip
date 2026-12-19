@@ -23,7 +23,7 @@ async function getRedirectedUrl(url) {
   }
 }
 
-async function curlRequest(url, cookie) {
+async function curlRequest(url, cookie, timeout = 12000) {
   const headers = {
     accept:
       "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
@@ -42,7 +42,7 @@ async function curlRequest(url, cookie) {
   }
 
   try {
-    const response = await fetchWithTimeout(url, { method: "GET", headers, redirect: "follow" }, 15000);
+    const response = await fetchWithTimeout(url, { method: "GET", headers, redirect: "follow" }, timeout);
     if (!response.ok) {
       await response.body?.cancel().catch(() => {});
       return { text: "", status: response.status, error: "" };
@@ -55,6 +55,10 @@ async function curlRequest(url, cookie) {
       error: error?.name === "AbortError" ? "请求超时" : String(error?.message || error),
     };
   }
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function extractContentIdAndType(url) {
@@ -258,7 +262,17 @@ export async function handle(request, env) {
     return jsonResponse(envelope(400, "无法获取有效链接"), 200);
   }
 
-  const pageResult = await curlRequest(redirectUrl, env?.KS_COOKIE || "");
+  // 部分 Cloudflare 边缘节点到快手页面会连接超时或偶发风控，重试几次提高成功率
+  let pageResult = { text: "", status: 0, error: "" };
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    pageResult = await curlRequest(redirectUrl, env?.KS_COOKIE || "");
+    if (pageResult.text) {
+      break;
+    }
+    if (attempt < 3) {
+      await sleep(400 * attempt);
+    }
+  }
   if (!pageResult.text) {
     const detail = pageResult.error
       ? `请求异常：${pageResult.error}`
