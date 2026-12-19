@@ -1,4 +1,4 @@
-# short-videos-workers
+# CleanClip
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/ma-1003/short-videos-workers) [![CI](https://github.com/ma-1003/short-videos-workers/actions/workflows/ci.yml/badge.svg)](https://github.com/ma-1003/short-videos-workers/actions/workflows/ci.yml)
 

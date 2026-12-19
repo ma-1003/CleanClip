@@ -203,7 +203,7 @@ test("router: index, 404, OPTIONS, validation paths", async () => {
   assert.equal(page.status, 200);
   assert.match(page.headers.get("content-type") || "", /text\/html/);
   const html = await page.text();
-  assert.match(html, /短视频解析/);
+  assert.match(html, /CleanClip/);
   assert.match(html, /\/api\/proxy/);
   assert.match(html, /id="urlInput"/);
 

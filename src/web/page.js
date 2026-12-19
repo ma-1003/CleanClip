@@ -11,7 +11,7 @@ export const PAGE_HTML = `<!doctype html>
 <!-- 抖音等 CDN 会拒绝第三方 Referer（403），全局不带 Referer；video.referrerPolicy 在部分浏览器不生效 -->
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
-<title>短视频解析</title>
+<title>CleanClip</title>
 <meta name="description" content="去水印解析工具：支持视频、图集、实况下载">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2318181b'/%3E%3Cpath d='M26 20v24l19-12z' fill='%23ffffff'/%3E%3C/svg%3E">
 <style>
@@ -865,7 +865,7 @@ footer{
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
       </div>
       <div>
-        <h1>短视频解析</h1>
+        <h1>CleanClip</h1>
         <p>去水印提取 · 视频 / 图集 / 实况</p>
       </div>
     </div>
