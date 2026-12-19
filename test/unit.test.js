@@ -194,6 +194,26 @@ test("router: index, 404, OPTIONS, validation paths", async () => {
   const preflight = await worker.fetch(new Request("https://w.example/api/douyin", { method: "OPTIONS" }), {}, {});
   assert.equal(preflight.status, 204);
 
+  // 浏览器访问根路径返回前端页面
+  const page = await worker.fetch(
+    new Request("https://w.example/", { headers: { accept: "text/html,application/xhtml+xml" } }),
+    {},
+    {}
+  );
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get("content-type") || "", /text\/html/);
+  const html = await page.text();
+  assert.match(html, /短视频解析/);
+  assert.match(html, /\/api\/proxy/);
+  assert.match(html, /id="urlInput"/);
+
+  // curl / API 客户端访问根路径仍返回 JSON 路由表
+  const rootJson = await worker.fetch(new Request("https://w.example/", { headers: { accept: "application/json" } }), {}, {});
+  assert.match(rootJson.headers.get("content-type") || "", /application\/json/);
+
+  const favicon = await worker.fetch(new Request("https://w.example/favicon.ico"), {}, {});
+  assert.equal(favicon.status, 204);
+
   const douyinNoUrl = await worker.fetch(new Request("https://w.example/api/douyin"), {}, {});
   assert.equal(douyinNoUrl.status, 200);
   assert.equal((await douyinNoUrl.json()).code, 400);

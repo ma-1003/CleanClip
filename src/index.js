@@ -13,6 +13,7 @@ import * as kuaishou from "./platforms/kuaishou.js";
 import * as xiaohongshu from "./platforms/xiaohongshu.js";
 import * as netease from "./platforms/netease.js";
 import * as sv from "./platforms/sv.js";
+import { PAGE_HTML } from "./web/page.js";
 
 /**
  * 路由表：路径 -> 处理函数 (request, env, ctx) => Response
@@ -52,7 +53,21 @@ export default {
     const url = new URL(request.url);
     const path = normalizePath(url.pathname);
 
-    if (path === "/" || path === "/api") {
+    if (path === "/" || path === "/web" || path === "/ui") {
+      // 浏览器访问（Accept 含 text/html）返回单页前端；curl / API 调用仍返回 JSON 路由表
+      const accept = request.headers.get("accept") || "";
+      if (request.method === "GET" && accept.includes("text/html")) {
+        return new Response(PAGE_HTML, {
+          status: 200,
+          headers: {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "public, max-age=300",
+          },
+        });
+      }
+      if (path !== "/") {
+        return jsonResponse({ code: 404, msg: "接口不存在", data: [] }, 404);
+      }
       return jsonResponse(
         {
           name: "short-videos-api",
@@ -61,6 +76,21 @@ export default {
         200,
         { "cache-control": "public, max-age=300" }
       );
+    }
+
+    if (path === "/api") {
+      return jsonResponse(
+        {
+          name: "short-videos-api",
+          routes: [...ROUTES.keys()].sort(),
+        },
+        200,
+        { "cache-control": "public, max-age=300" }
+      );
+    }
+
+    if (path === "/favicon.ico") {
+      return new Response(null, { status: 204 });
     }
 
     const handler = ROUTES.get(path);
