@@ -122,3 +122,22 @@ npx wrangler secret put BILI_COOKIE
 | `/api/netease` | ❌ | ✅ | Cloudflare 出口 IP 被网易云判定为不可播放地区（`url:null, code:404`） |
 
 小红书 / B 站 / 网易云（以及快手偶发）属于 Cloudflare 出口 IP 的线路问题，代码层面无法绕过，需国内中转。
+
+### 媒体直链下载验证（2026-12-19）
+
+不只验证 JSON，把各接口返回的视频直链实际下载下来检查了 MP4 结构（ftyp / mvhd / trak 编码器）：
+
+| 接口 | 下载结果 | 时长 | 编码 | 分辨率 |
+|---|---|---|---|---|
+| `/api/douyin` | 完整下载 6,076,185 B | 118.70s | hvc1 + mp4a | 720x1280 |
+| `/api/weibo`（经 `/api/proxy`） | 完整下载 2,426,542 B | 18.00s | avc1 + mp4a | 1080x1920 |
+| `/api/toutiao` | 完整下载 7,693,290 B | 75.44s | avc1 + mp4a | 576x1024 |
+| `/api/kuaishou` | 完整下载 2,769,082 B | 9.47s | avc1 + mp4a | 720x1280 |
+| `/api/ppxia` | 完整下载 747,469 B | 11.60s | avc1 + mp4a | 540x960 |
+| `/api/pipigx` | Range 206，总长 80,325,800 B | — | video/mp4 | — |
+| `/api/zuiyou` | Range 206，总长 14,357,257 B | — | video/mp4 | — |
+
+- 所有视频 `ftyp` 为 `isom`，含 `vide`/`soun` 轨道；封面图实测 `image/jpeg` / `image/webp` 可下载。
+- 微博直链（`f.video.weibocdn.com`）不带 Referer 返回 403，经 `/api/proxy` 带 `Referer: https://weibo.com/` 正常；白名单已补 `weibocdn.com`。
+- 抖音/头条/快手/皮皮虾/最右直链无需 Referer 即可下载。
+- 皮皮搞笑 `thumb` 可能是负数导致旧封面地址 404，已改为优先使用上游 `cover_urls[0]`。
