@@ -142,6 +142,18 @@ test("pipigx: formatPost handles object-keyed videos map", () => {
     cover: "https://file.ippzone.com/img/frame/id/2331225302",
     video: "http://v.example/1",
   });
+
+  const withCoverUrls = formatPost({
+    content: "x",
+    videos: {
+      "1": {
+        thumb: -1963741994,
+        cover_urls: ["http://bd-file.ippzone.com/img/frame/id/1?w=540&delogo=0"],
+        url: "http://v.example/2",
+      },
+    },
+  });
+  assert.equal(withCoverUrls.cover, "http://bd-file.ippzone.com/img/frame/id/1?w=540&delogo=0");
 });
 
 test("sv: matchPlatform keywords", () => {

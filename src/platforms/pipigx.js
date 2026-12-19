@@ -36,10 +36,14 @@ export function formatPost(json) {
     : rawVideos && typeof rawVideos === "object"
       ? Object.values(rawVideos).filter((v) => v && typeof v === "object")
       : [];
+  const first = videos[0];
+  // thumb 可能是负数导致封面 404，优先用 cover_urls[0]，没有时回退旧拼接方式
+  const cover =
+    first?.cover_urls?.[0] || `https://file.ippzone.com/img/frame/id/${first?.thumb ?? ""}`;
   return {
     title: json?.content,
-    cover: `https://file.ippzone.com/img/frame/id/${videos[0]?.thumb ?? ""}`,
-    video: videos[0]?.url,
+    cover,
+    video: first?.url,
   };
 }
 

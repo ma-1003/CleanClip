@@ -10,6 +10,6 @@
   },
   "vars": {
     // 媒体代理目标域名白名单（逗号分隔的后缀；填 "*" 表示不限制）
-    "PROXY_ALLOWED_SUFFIXES": "douyinvod.com,douyinpic.com,snssdk.com,amemv.com,weibo.com,sinaimg.cn,xhscdn.com,bilivideo.com,yximgs.com,kwimgs.com,ippzone.com,126.net,music.126.net,toutiaoimg.com,pstatp.com,byteimg.com,jianying.com,doubao.com"
+    "PROXY_ALLOWED_SUFFIXES": "douyinvod.com,douyinpic.com,snssdk.com,amemv.com,weibo.com,sinaimg.cn,xhscdn.com,bilivideo.com,yximgs.com,kwimgs.com,ippzone.com,126.net,music.126.net,toutiaoimg.com,pstatp.com,byteimg.com,jianying.com,doubao.com,weibocdn.com"
   }
 }
