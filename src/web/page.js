@@ -12,7 +12,7 @@ export const PAGE_HTML = `<!doctype html>
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
 <title>短视频解析</title>
-<meta name="description" content="去水印解析工具：支持视频、图集、实况与音乐下载">
+<meta name="description" content="去水印解析工具：支持视频、图集、实况下载">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2318181b'/%3E%3Cpath d='M26 20v24l19-12z' fill='%23ffffff'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -866,7 +866,7 @@ footer{
       </div>
       <div>
         <h1>短视频解析</h1>
-        <p>去水印提取 · 视频 / 图集 / 实况 / 音乐</p>
+        <p>去水印提取 · 视频 / 图集 / 实况</p>
       </div>
     </div>
   </header>
@@ -918,17 +918,13 @@ footer{
   var PLATFORMS = [
     { id: "auto", name: "自动识别", path: "/api/sv" },
     { id: "douyin", name: "抖音", path: "/api/douyin" },
-    { id: "xiaohongshu", name: "小红书", path: "/api/xiaohongshu" },
-    { id: "kuaishou", name: "快手", path: "/api/kuaishou" },
     { id: "weibo", name: "微博", path: "/api/weibo" },
     { id: "toutiao", name: "头条", path: "/api/toutiao" },
-    { id: "bilibili", name: "B站", path: "/api/bilibili" },
     { id: "pipigx", name: "皮皮搞笑", path: "/api/pipigx" },
     { id: "ppxia", name: "皮皮虾", path: "/api/ppxia" },
     { id: "zuiyou", name: "最右", path: "/api/zuiyou" },
     { id: "jimeng", name: "即梦AI", path: "/api/jimeng" },
-    { id: "doubao", name: "豆包对话", path: "/api/doubao/duihua" },
-    { id: "netease", name: "网易云", path: "/api/netease" }
+    { id: "doubao", name: "豆包对话", path: "/api/doubao/duihua" }
   ];
 
   var ICONS = {
