@@ -29,6 +29,54 @@ function getFidFromQuery(url) {
   }
 }
 
+// 微博匿名访客 cookie 缓存（非登录 cookie）：无 cookie 调 tv/api/component 会被 302 到 Sina Visitor System
+let visitorCache = { cookie: "", expiresAt: 0 };
+
+async function getVisitorCookie() {
+  const now = Date.now();
+  if (visitorCache.cookie && visitorCache.expiresAt > now) {
+    return visitorCache.cookie;
+  }
+  try {
+    const fp = JSON.stringify({
+      os: "1",
+      browser: "Chrome114,0,0,0",
+      fonts: "undefined",
+      screenInfo: "1920*1080*24",
+      plugins: "",
+    });
+    const body = `cb=gen_callback&fp=${encodeURIComponent(fp)}`;
+    const response = await fetchWithTimeout(
+      "https://passport.weibo.com/visitor/genvisitor2",
+      {
+        method: "POST",
+        headers: {
+          "user-agent": UA,
+          referer: "https://passport.weibo.com/visitor/visitor",
+          "content-type": "application/x-www-form-urlencoded",
+        },
+        body,
+      },
+      15000
+    );
+    const text = await response.text();
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    if (start === -1 || end === -1) {
+      return "";
+    }
+    const data = JSON.parse(text.slice(start, end + 1))?.data;
+    if (!data?.sub) {
+      return "";
+    }
+    const cookie = `SUB=${data.sub}${data.subp ? `; SUBP=${data.subp}` : ""}`;
+    visitorCache = { cookie, expiresAt: now + 10 * 60 * 1000 };
+    return cookie;
+  } catch {
+    return "";
+  }
+}
+
 async function extractVideoId(url, depth = 0) {
   if (!url || depth > 3) {
     return "";
@@ -158,43 +206,66 @@ export async function handle(request, env) {
   const postData =
     "data=" + encodeURIComponent(JSON.stringify({ Component_Play_Playinfo: { oid: videoId } }));
 
-  let response;
-  try {
-    response = await fetchWithTimeout(
+  async function callApi(cookie) {
+    const headers = {
+      referer: "https://weibo.com/",
+      "user-agent": UA,
+      "content-type": "application/x-www-form-urlencoded",
+    };
+    if (cookie) {
+      headers.cookie = cookie;
+    }
+    return fetchWithTimeout(
       apiUrl,
-      {
-        method: "POST",
-        redirect: "follow",
-        headers: {
-          referer: "https://weibo.com/",
-          "user-agent": UA,
-          "content-type": "application/x-www-form-urlencoded",
-        },
-        body: postData,
-      },
+      { method: "POST", redirect: "manual", headers, body: postData },
       30000
     );
+  }
+
+  async function parseApiResponse(response) {
+    if (response.status >= 400) {
+      await response.body?.cancel().catch(() => {});
+      return { error: envelope(response.status, `API请求失败，HTTP状态码: ${response.status}`) };
+    }
+    const text = await response.text().catch(() => "");
+    if (!text) {
+      return { error: envelope(500, "API请求失败，无响应数据") };
+    }
+    try {
+      return { data: JSON.parse(text) };
+    } catch {
+      return { error: envelope(500, "API响应解析失败") };
+    }
+  }
+
+  let response;
+  try {
+    const cookie = await getVisitorCookie();
+    response = await callApi(cookie);
+    // 访客 cookie 失效/未拿到时被 302 到 Sina Visitor System，重新取一次 cookie 再试
+    if (response.status >= 300 && response.status < 400 && cookie) {
+      await response.body?.cancel().catch(() => {});
+      visitorCache = { cookie: "", expiresAt: 0 };
+      const freshCookie = await getVisitorCookie();
+      if (freshCookie && freshCookie !== cookie) {
+        response = await callApi(freshCookie);
+      }
+    }
   } catch (error) {
     const reason = error?.name === "AbortError" ? "请求超时" : String(error?.message || error);
     return jsonResponse(envelope(500, `cURL错误: ${reason}`), 200);
   }
 
-  if (response.status >= 400) {
+  if (response.status >= 300 && response.status < 400) {
     await response.body?.cancel().catch(() => {});
-    return jsonResponse(envelope(response.status, `API请求失败，HTTP状态码: ${response.status}`), 200);
+    return jsonResponse(envelope(500, "API响应解析失败（微博访客校验未通过）"), 200);
   }
 
-  const text = await response.text().catch(() => "");
-  if (!text) {
-    return jsonResponse(envelope(500, "API请求失败，无响应数据"), 200);
+  const parsed = await parseApiResponse(response);
+  if (parsed.error) {
+    return jsonResponse(parsed.error, 200);
   }
-
-  let responseData;
-  try {
-    responseData = JSON.parse(text);
-  } catch {
-    return jsonResponse(envelope(500, "API响应解析失败"), 200);
-  }
+  const responseData = parsed.data;
 
   if (responseData?.code == 100000 && responseData?.data?.Component_Play_Playinfo) {
     return jsonResponse(
