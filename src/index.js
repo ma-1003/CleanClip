@@ -12,6 +12,7 @@ import * as bilibili from "./platforms/bilibili.js";
 import * as kuaishou from "./platforms/kuaishou.js";
 import * as xiaohongshu from "./platforms/xiaohongshu.js";
 import * as netease from "./platforms/netease.js";
+import * as sv from "./platforms/sv.js";
 
 /**
  * 路由表：路径 -> 处理函数 (request, env, ctx) => Response
@@ -32,6 +33,7 @@ const ROUTES = new Map([
   ["/api/xiaohongshu", xiaohongshu.handle],
   ["/api/netease", netease.handle],
   ["/api/wyy", netease.handle],
+  ["/api/sv", sv.handle],
 ]);
 
 function normalizePath(pathname) {
