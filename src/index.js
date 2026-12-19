@@ -10,6 +10,7 @@ import * as toutiao from "./platforms/toutiao.js";
 import * as weibo from "./platforms/weibo.js";
 import * as bilibili from "./platforms/bilibili.js";
 import * as kuaishou from "./platforms/kuaishou.js";
+import * as xiaohongshu from "./platforms/xiaohongshu.js";
 
 /**
  * 路由表：路径 -> 处理函数 (request, env, ctx) => Response
@@ -27,6 +28,7 @@ const ROUTES = new Map([
   ["/api/weibo", weibo.handle],
   ["/api/bilibili", bilibili.handle],
   ["/api/kuaishou", kuaishou.handle],
+  ["/api/xiaohongshu", xiaohongshu.handle],
 ]);
 
 function normalizePath(pathname) {
