@@ -1,10 +1,13 @@
 import { CORS_HEADERS, jsonResponse, preflightResponse } from "./lib/response.js";
+import * as douyin from "./platforms/douyin.js";
 
 /**
  * 路由表：路径 -> 处理函数 (request, env, ctx) => Response
  * 每接入一个平台，在此登记一条。
  */
-const ROUTES = new Map();
+const ROUTES = new Map([
+  ["/api/douyin", douyin.handle],
+]);
 
 function normalizePath(pathname) {
   if (pathname.length > 1 && pathname.endsWith("/")) {
