@@ -49,7 +49,8 @@ const MEDIA_PRESETS = {
         fallbackType: "image/jpeg",
         cache: "public, max-age=86400",
         downloadExtra: {},
-}
+    },
+};
 
 const CORS_HEADERS = {
     "Access-Control-Allow-Origin": "*",
@@ -273,5 +274,4 @@ export async function handle(request, env) {
             status: result.status,
             headers: {...CORS_HEADERS, ...result.headers},
         });
-    },
-};
+}
