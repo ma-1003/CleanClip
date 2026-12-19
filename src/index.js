@@ -1,6 +1,7 @@
 import { CORS_HEADERS, jsonResponse, preflightResponse } from "./lib/response.js";
 import * as douyin from "./platforms/douyin.js";
 import * as proxy from "./platforms/proxy.js";
+import * as jimeng from "./platforms/jimeng.js";
 
 /**
  * 路由表：路径 -> 处理函数 (request, env, ctx) => Response
@@ -9,6 +10,7 @@ import * as proxy from "./platforms/proxy.js";
 const ROUTES = new Map([
   ["/api/douyin", douyin.handle],
   ["/api/proxy", proxy.handle],
+  ["/api/jimeng", jimeng.handle],
 ]);
 
 function normalizePath(pathname) {
