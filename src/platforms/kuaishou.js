@@ -12,7 +12,7 @@ const UA =
 async function getRedirectedUrl(url) {
   try {
     const finalUrl = await resolveFinalUrl(url, {
-      method: "HEAD",
+      method: "GET",
       headers: { "user-agent": UA },
       timeout: 15000,
       max: 10,
@@ -26,7 +26,7 @@ async function getRedirectedUrl(url) {
 async function curlRequest(url, cookie) {
   const headers = {
     accept:
-      "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+      "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
     "accept-language": "zh-CN,zh;q=0.9",
     "cache-control": "no-cache",
     pragma: "no-cache",
@@ -35,9 +35,6 @@ async function curlRequest(url, cookie) {
     "sec-fetch-site": "none",
     "sec-fetch-user": "?1",
     "upgrade-insecure-requests": "1",
-    "sec-ch-ua": '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
-    "sec-ch-ua-mobile": "?0",
-    "sec-ch-ua-platform": '"Windows"',
     "user-agent": UA,
   };
   if (cookie) {
