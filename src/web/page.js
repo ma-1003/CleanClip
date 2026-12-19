@@ -282,11 +282,17 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     document.body.removeChild(ta);
   }
 
+  function platformTypeFor(u) {
+    var s = String(u || "");
+    if (/xhscdn\\.com|xiaohongshu\\.com/i.test(s)) return "xhs";
+    if (/weibocdn\\.com|sinaimg\\.cn/i.test(s)) return "weibo";
+    return "douyin";
+  }
   function proxyUrl(u, download) {
-    return "/api/proxy?proxyurl=" + encodeURIComponent(u) + "&mediatype=video&download=" + (download ? "true" : "false");
+    return "/api/proxy?proxyurl=" + encodeURIComponent(u) + "&mediatype=video&type=" + platformTypeFor(u) + "&download=" + (download ? "true" : "false");
   }
   function proxyImageUrl(u) {
-    return "/api/proxy?proxyurl=" + encodeURIComponent(u) + "&mediatype=image&download=false";
+    return "/api/proxy?proxyurl=" + encodeURIComponent(u) + "&mediatype=image&type=" + platformTypeFor(u) + "&download=false";
   }
   // https 页面加载 http 资源会被浏览器当混合内容拦截；本项目源码带 http:// 的直链统一走本站代理（服务端抓取无混合内容问题）
   function isHttpUrl(u) { return /^http:\\/\\//i.test(String(u || "")); }
@@ -412,6 +418,7 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     }
 
     // 备用直链
+    if (typeof d.video_backup === "string") pushBackup(d.video_backup, "");
     (Array.isArray(d.video_backup) ? d.video_backup : []).forEach(function (b) {
       if (typeof b === "string") pushBackup(b, "");
       else if (b && typeof b === "object") pushBackup(b.url, b.label || b.quality || "");

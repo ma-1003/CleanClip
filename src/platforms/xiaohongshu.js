@@ -261,6 +261,14 @@ function formatNoteData(note) {
     }
   }
 
+  // 上游直链为 http://，但 xhscdn 同时支持 https；统一升级，避免 https 页面混合内容拦截
+  const httpsify = (u) => (typeof u === "string" && u.startsWith("http://") ? `https://${u.slice(7)}` : u);
+  if (result.url) result.url = httpsify(result.url);
+  if (result.video_backup) result.video_backup = httpsify(result.video_backup);
+  for (const lp of result.live_photo) {
+    if (lp.video) lp.video = httpsify(lp.video);
+  }
+
   return result;
 }
 

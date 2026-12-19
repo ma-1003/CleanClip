@@ -29,6 +29,7 @@ let ALLOWED_HOST_SUFFIXES = [];
 const PLATFORM_PRESETS = {
     douyin: {referer: "https://douyin.com/", label: "douyin"},
     weibo: {referer: "https://weibo.com/", label: "weibo"},
+    xhs: {referer: "https://www.xiaohongshu.com/", label: "xhs"},
 };
 
 /** 媒体预设：Accept、默认 Content-Type、下载附加头、缓存策略 */
@@ -248,7 +249,10 @@ export async function handle(request, env) {
         }
 
         // type=douyin|weibo（默认 douyin），download=true|false（默认 true 触发下载）
-        const platformKey = urlObj.searchParams.get("type") === "weibo" ? "weibo" : "douyin";
+        const typeParam = (urlObj.searchParams.get("type") || "").toLowerCase();
+        const platformKey =
+            typeParam === "weibo" ? "weibo" :
+            (typeParam === "xhs" || typeParam === "xiaohongshu") ? "xhs" : "douyin";
         const download = urlObj.searchParams.get("download") || "true";
 
         const decodedUrl = decodeProxyUrl(proxyurl);
