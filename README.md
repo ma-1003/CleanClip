@@ -1,6 +1,6 @@
 # CleanClip
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/ma-1003/short-videos-workers) [![CI](https://github.com/ma-1003/short-videos-workers/actions/workflows/ci.yml/badge.svg)](https://github.com/ma-1003/short-videos-workers/actions/workflows/ci.yml)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/ma-1003/CleanClip) [![CI](https://github.com/ma-1003/CleanClip/actions/workflows/ci.yml/badge.svg)](https://github.com/ma-1003/CleanClip/actions/workflows/ci.yml)
 
 一个运行在 Cloudflare Workers 上的短视频去水印解析服务：单 Worker 多路由，全部为原生 JS 模块，无第三方运行时依赖（仅网易云解析使用 `nodejs_compat` 的 `node:crypto`）。自带一个单页前端，浏览器打开 Worker 地址即可粘贴分享链接、在线播放和下载。
 
