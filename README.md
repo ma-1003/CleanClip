@@ -103,3 +103,22 @@ npx wrangler secret put BILI_COOKIE
 - Workers 免费版：10ms CPU/次、50 子请求/次、10 万请求/天；付费版（$5/月）：30s CPU、1000 子请求/次。小红书/快手/豆包对话/抖音实况批量建议用付费版。
 - Cloudflare 出口为共享数据中心 IP，小红书、快手、B 站、网易云可能触发风控或地区限制，需线上实测；被卡时可让 Worker 转发到自有 VPS 中转。
 - `/api/proxy` 在免费版大量转发视频/大文件可能触及 Cloudflare 服务条款限制，公网部署请配置白名单。
+
+## 线上实测记录（2026-12-19）
+
+部署地址 `https://short-videos-api.1262571564.workers.dev`，用真实分享链接逐平台验证：
+
+| 接口 | 线上（Cloudflare 出口） | 本地 workerd | 备注 |
+|---|---|---|---|
+| `/api/douyin` | ✅ | ✅ | 公开可访问的作品可解析；`status_self_see`（仅作者可见）作品上游本身无 `aweme_detail` |
+| `/api/weibo` | ✅ | ✅ | 已加 Sina Visitor 匿名 cookie（`genvisitor2`，非登录），否则 302 到访客校验页 |
+| `/api/toutiao` | ✅ | ✅ | 桌面页已改为 JS 挑战页；改用 `m.toutiao.com` + 移动 UA 解析 `articleInfo` 再调 VOD `GetPlayInfo` |
+| `/api/pipigx` | ✅ | ✅ | 上游 `videos` 现在是以视频 id 为 key 的对象，已兼容 |
+| `/api/ppxia` | ✅ | — | |
+| `/api/zuiyou` | ✅ | — | 注意接口返回的是明文 http 视频/封面地址 |
+| `/api/kuaishou` | ⚠️ 时好时坏 | ✅ | 边缘节点到快手页面偶发被风控（`页面内容获取失败`），需重试或中转 |
+| `/api/xiaohongshu` | ❌ | ✅ | Cloudflare 出口拿到的是 10KB 左右的空壳页（无 `__INITIAL_STATE__`），本地正常；代码已加重试与 `xsec_token` 兜底 |
+| `/api/bilibili` | ❌ | ✅ | Cloudflare 出口 IP 对 `api.bilibili.com` 直接 412（`biliapi.net/.com` 同样） |
+| `/api/netease` | ❌ | ✅ | Cloudflare 出口 IP 被网易云判定为不可播放地区（`url:null, code:404`） |
+
+小红书 / B 站 / 网易云（以及快手偶发）属于 Cloudflare 出口 IP 的线路问题，代码层面无法绕过，需国内中转。
