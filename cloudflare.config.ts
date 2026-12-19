@@ -8,6 +8,8 @@ export default defineConfig({
 			"nodejs_compat",
 		],
 		entrypoint: "src/index.js",
+		domains: ["sv.littlepony.tech"],
+		workersDev: true,
 		observability: {
 			enabled: true,
 		},
