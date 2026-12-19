@@ -45,19 +45,23 @@ src/
 
 ## 部署
 
+项目已迁移到 Cloudflare 官方 CLI（`cf`，配置见 `cloudflare.config.ts`）：
+
 ```bash
 npm install
-npx wrangler login
-npx wrangler deploy
+cf auth login          # 设备授权：浏览器打开 https://dash.cloudflare.com/oauth2/device/verify 输入设备码
+cf deploy
 ```
 
 本地开发 / 测试：
 
 ```bash
-npx wrangler dev          # 本地 workerd，默认 http://127.0.0.1:8787
+cf dev                    # 本地 workerd
 npm test                  # node:test 单元测试
-npm run dry-run           # 只打包不发布，检查产物
+npm run dry-run           # 只构建不发布，检查产物
 ```
+
+线上地址（当前部署）：`https://short-videos-api.1262571564.workers.dev`
 
 ## 环境变量
 
