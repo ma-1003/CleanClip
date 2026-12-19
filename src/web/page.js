@@ -18,6 +18,7 @@ export const PAGE_HTML = `<!doctype html>
   --ok:#34d399; --err:#fb7185; --radius:16px;
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html,body{margin:0;padding:0}
 body{
   background:var(--bg); color:var(--text); min-height:100vh;

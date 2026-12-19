@@ -3,6 +3,8 @@
 [jiuhunwl/short_videos](https://github.com/jiuhunwl/short_videos) 中**免 Cookie** 解析接口的 Cloudflare Workers 移植版。
 单 Worker 多路由，全部为 JS 模块，零第三方运行时依赖（网易云解析使用 `nodejs_compat` 的 `node:crypto`）。
 
+浏览器直接打开根路径 `https://short-videos-api.1262571564.workers.dev/` 即为单页前端：选平台 / 粘贴分享链接 → 播放视频、看图集、听音乐并下载；`Accept: application/json` 或 curl 访问根路径仍返回 JSON 路由表。
+
 ## 接口列表
 
 | 路由 | 来源 | 说明 |
