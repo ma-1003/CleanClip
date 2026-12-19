@@ -7,6 +7,7 @@ import * as pipigx from "./platforms/pipigx.js";
 import * as ppxia from "./platforms/ppxia.js";
 import * as zuiyou from "./platforms/zuiyou.js";
 import * as toutiao from "./platforms/toutiao.js";
+import * as weibo from "./platforms/weibo.js";
 
 /**
  * 路由表：路径 -> 处理函数 (request, env, ctx) => Response
@@ -21,6 +22,7 @@ const ROUTES = new Map([
   ["/api/ppxia", ppxia.handle],
   ["/api/zuiyou", zuiyou.handle],
   ["/api/toutiao", toutiao.handle],
+  ["/api/weibo", weibo.handle],
 ]);
 
 function normalizePath(pathname) {
