@@ -8,6 +8,8 @@ export const PAGE_HTML = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 抖音等 CDN 会拒绝第三方 Referer（403），全局不带 Referer；video.referrerPolicy 在部分浏览器不生效 -->
+<meta name="referrer" content="no-referrer">
 <title>短视频解析 · short-videos-workers</title>
 <meta name="description" content="短视频去水印解析：抖音、小红书、快手、微博、头条、B站、皮皮搞笑、皮皮虾、最右、即梦、豆包、网易云">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M25 19v26l21-13z' fill='%230b0d12'/%3E%3C/svg%3E">
@@ -501,12 +503,16 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
         addSource(vm.videoUrl, vm.kind === "music" ? "音频" : "主线路");
         if (vm.kind !== "music") {
           vm.backups.forEach(function (b, i) { addSource(b.url, b.label || ("备选 " + (i + 1))); });
+          // 最后兜底：走本站代理（代理会带平台 Referer / 不受浏览器 Referer 限制）
+          addSource(proxyUrl(vm.videoUrl, false), "代理线路");
         }
       })();
 
       var wrap = el("div", "player-wrap");
       var video = el("video", "player");
       video.controls = true; video.playsInline = true; video.preload = "metadata";
+      // 抖音等 CDN 会拒绝来自第三方站点的 Referer（403），必须不带 Referer 请求
+      video.referrerPolicy = "no-referrer";
       if (vm.cover) video.poster = vm.cover;
       wrap.appendChild(video);
       card.appendChild(wrap);
@@ -632,7 +638,7 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
       var info = el("div", "m-info");
       info.appendChild(el("p", "m-title", vm.music.title || vm.title || "未知歌曲"));
       info.appendChild(el("p", "m-sub", [vm.music.author, vm.desc].filter(Boolean).join(" · ")));
-      var audio = el("audio"); audio.controls = true; audio.preload = "none"; audio.src = vm.music.url;
+      var audio = el("audio"); audio.controls = true; audio.preload = "none"; audio.referrerPolicy = "no-referrer"; audio.src = vm.music.url;
       info.appendChild(audio);
       box.appendChild(info);
       card.appendChild(box);
@@ -646,7 +652,7 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
       var minfo = el("div", "m-info");
       minfo.appendChild(el("p", "m-title", vm.music.title || "背景音乐"));
       minfo.appendChild(el("p", "m-sub", vm.music.author || ""));
-      var maudio = el("audio"); maudio.controls = true; maudio.preload = "none"; maudio.src = vm.music.url;
+      var maudio = el("audio"); maudio.controls = true; maudio.preload = "none"; maudio.referrerPolicy = "no-referrer"; maudio.src = vm.music.url;
       minfo.appendChild(maudio);
       mbox.appendChild(minfo);
       card.appendChild(mbox);
@@ -676,7 +682,7 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
           item.appendChild(li);
         }
         if (lp.video) {
-          var lv = el("video"); lv.controls = true; lv.playsInline = true; lv.preload = "none"; lv.src = lp.video;
+          var lv = el("video"); lv.controls = true; lv.playsInline = true; lv.preload = "none"; lv.referrerPolicy = "no-referrer"; lv.src = lp.video;
           item.appendChild(lv);
         }
         lg.appendChild(item);
