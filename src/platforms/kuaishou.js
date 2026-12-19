@@ -14,7 +14,7 @@ async function getRedirectedUrl(url) {
     const finalUrl = await resolveFinalUrl(url, {
       method: "GET",
       headers: { "user-agent": UA },
-      timeout: 15000,
+      timeout: 10000,
       max: 10,
     });
     return finalUrl || null;
@@ -23,7 +23,7 @@ async function getRedirectedUrl(url) {
   }
 }
 
-async function curlRequest(url, cookie, timeout = 12000) {
+async function curlRequest(url, cookie, timeout = 8000) {
   const headers = {
     accept:
       "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
