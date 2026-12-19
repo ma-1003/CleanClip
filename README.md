@@ -1,5 +1,7 @@
 # short-videos-workers
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/ma-1003/short-videos-workers) [![CI](https://github.com/ma-1003/short-videos-workers/actions/workflows/ci.yml/badge.svg)](https://github.com/ma-1003/short-videos-workers/actions/workflows/ci.yml)
+
 [jiuhunwl/short_videos](https://github.com/jiuhunwl/short_videos) 中**免 Cookie** 解析接口的 Cloudflare Workers 移植版。
 单 Worker 多路由，全部为 JS 模块，零第三方运行时依赖（网易云解析使用 `nodejs_compat` 的 `node:crypto`）。
 
@@ -47,23 +49,82 @@ src/
 
 ## 部署
 
-项目已迁移到 Cloudflare 官方 CLI（`cf`，配置见 `cloudflare.config.ts`）：
+### 方式一：一键部署到自己的 Cloudflare（推荐）
+
+点击上面的 **Deploy to Cloudflare** 按钮，登录自己的 Cloudflare 账号后按向导操作：Cloudflare 会把仓库克隆到你的 GitHub 并自动构建部署到你的 Worker，无需本地安装任何东西。
+
+- 仓库同时包含 `wrangler.jsonc` 和 `cloudflare.config.ts`，Deploy 按钮按官方规则使用 `wrangler.jsonc`，不涉及下面的自定义域名问题
+- 部署完成后会得到一个 `https://<你的worker名>.<你的子域>.workers.dev` 地址，页面和全部接口直接可用
+- 可选：在 Cloudflare 后台给 Worker 添加自己的自定义域名
+
+### 方式二：本地一键脚本
+
+Windows：
+
+```powershell
+.\deploy.bat              # 等价于 .\deploy.ps1：检查依赖 → 跑单测 → 必要时登录 → cf deploy
+.\deploy.bat -DryRun      # 只构建校验不发布
+.\deploy.bat -SkipTest    # 跳过单元测试
+```
+
+macOS / Linux / WSL / Git Bash：
+
+```bash
+./deploy.sh               # 检查依赖 → 跑单测 → 必要时设备码登录 → cf deploy
+./deploy.sh --dry-run     # 只构建校验不发布
+```
+
+脚本内部使用 Cloudflare 官方 CLI（`cf`）：未登录时会启动设备码授权（浏览器打开提示的地址输入设备码）；也可以提前设置 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` 环境变量免交互。
+
+### 方式三：手动命令
 
 ```bash
 npm install
-cf auth login          # 设备授权：浏览器打开 https://dash.cloudflare.com/oauth2/device/verify 输入设备码
-cf deploy
+npx cf auth login      # 设备授权：浏览器打开 https://dash.cloudflare.com/oauth2/device/verify 输入设备码
+npx cf deploy
 ```
 
 本地开发 / 测试：
 
 ```bash
-cf dev                    # 本地 workerd
+npx cf dev                # 本地 workerd
 npm test                  # node:test 单元测试
 npm run dry-run           # 只构建不发布，检查产物
 ```
 
-线上地址（当前部署）：`https://sv.littlepony.tech`（自定义域，子域名绑定在 `littlepony.tech` 下）；备用 workers.dev：`https://short-videos-api.1262571564.workers.dev`
+### Fork / 自己部署时注意
+
+1. **自定义域名**：`cloudflare.config.ts` 里的 `domains: ["sv.littlepony.tech"]` 是作者账号下的域名。用 `cf deploy` 部署到自己的账号前，请把它改成你自己的域名，或删掉这一行（删掉后默认走 `workers.dev`）。
+2. **Worker 名称**：`cloudflare.config.ts` 的 `worker.name` 和 `wrangler.jsonc` 的 `name` 都是 `short-videos-api`，想避免和已有 Worker 冲突可以改掉。
+3. **可选 Secrets**：`BILI_COOKIE` / `KS_COOKIE` / `XHS_COOKIE` / `NETEASE_COOKIE`，不配也能跑；配了用 `npx cf workers secrets put <NAME>` 或 Dashboard 添加。
+4. **免费版配额**：免费版 10ms CPU、50 子请求/次；抖音实况批量建议设 `DOUYIN_VID_MAX=10`，解析大页面较多的平台建议上付费版（$5/月）。
+
+### GitHub Actions
+
+仓库自带两个工作流（`.github/workflows/`）：
+
+| 工作流 | 触发 | 内容 |
+|---|---|---|
+| `ci.yml` | push 到 main、所有 PR | `npm ci` → `npm test` → `npx cf build`，不需要任何密钥 |
+| `deploy.yml` | PR、push 到 main、手动触发 | 安装 → 单测 → `cf build` → `cf deploy --prebuilt --dry-run`；仅 push 到 main 时真正 `cf deploy --prebuilt` |
+
+启用自动部署只需要在 GitHub 仓库 **Settings → Secrets and variables → Actions** 添加两个 Repository secrets：
+
+| Secret | 说明 |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare Dashboard → My Profile → API Tokens → Create Token，模板选 **Edit Cloudflare Workers**（需包含 Workers Scripts:Edit；用自定义域名再加 Workers Routes:Edit / Zone:Read） |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare Dashboard 账号主页右侧的 Account ID |
+
+也可以命令行添加（不要把 token 写进仓库）：
+
+```bash
+gh secret set CLOUDFLARE_API_TOKEN
+gh secret set CLOUDFLARE_ACCOUNT_ID
+```
+
+没配置这两个 secret 的 fork 不会报错：`deploy.yml` 会检测到缺少 token 并跳过部署步骤，CI 仍会跑测试和构建。
+
+线上地址（作者部署）：`https://sv.littlepony.tech`（自定义域，子域名绑定在 `littlepony.tech` 下）；备用 workers.dev：`https://short-videos-api.1262571564.workers.dev`
 
 ## 环境变量
 
