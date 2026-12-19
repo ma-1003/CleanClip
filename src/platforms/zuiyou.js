@@ -108,7 +108,10 @@ export async function handle(request, env) {
       author: member.name ?? null,
       avatar: member.avatar_urls?.origin?.urls?.[0] ?? null,
       title: post.content ?? null,
-      cover: imgs.urls?.["540_webp"]?.urls?.[0] ?? null,
+      // 上游封面可能是 http 或协议相对地址，统一转 https 便于前端直接加载
+      cover: imgs.urls?.["540_webp"]?.urls?.[0]
+        ? String(imgs.urls["540_webp"].urls[0]).replace(/^http:\/\//i, "https://").replace(/^\/\//, "https://")
+        : null,
       url: videos[vid]?.url ?? null,
     }),
     200

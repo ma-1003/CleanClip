@@ -285,6 +285,13 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
   function proxyUrl(u, download) {
     return "/api/proxy?proxyurl=" + encodeURIComponent(u) + "&mediatype=video&download=" + (download ? "true" : "false");
   }
+  function proxyImageUrl(u) {
+    return "/api/proxy?proxyurl=" + encodeURIComponent(u) + "&mediatype=image&download=false";
+  }
+  // https 页面加载 http 资源会被浏览器当混合内容拦截；本项目源码带 http:// 的直链统一走本站代理（服务端抓取无混合内容问题）
+  function isHttpUrl(u) { return /^http:\\/\\//i.test(String(u || "")); }
+  function safeMediaUrl(u) { return isHttpUrl(u) ? proxyUrl(u, false) : u; }
+  function safeImageUrl(u) { return isHttpUrl(u) ? proxyImageUrl(u) : u; }
 
   function renderPlatforms() {
     var box = $("platforms");
@@ -327,13 +334,15 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
 
     function pushBackup(u, label) {
       if (!u || typeof u !== "string") return;
-      if (u === vm.videoUrl) return;
-      for (var i = 0; i < vm.backups.length; i++) if (vm.backups[i].url === u) return;
-      vm.backups.push({ url: u, label: label || "" });
+      var safe = safeMediaUrl(u);
+      if (safe === vm.videoUrl) return;
+      for (var i = 0; i < vm.backups.length; i++) if (vm.backups[i].url === safe) return;
+      vm.backups.push({ url: safe, label: label || "" });
     }
     function pushImage(u) {
       if (!u || typeof u !== "string") return;
-      if (vm.images.indexOf(u) === -1) vm.images.push(u);
+      var safe = safeImageUrl(u);
+      if (vm.images.indexOf(safe) === -1) vm.images.push(safe);
     }
 
     // 网易云音乐响应：{status:200,name,pic,ar_name,al_name,level,size,url,lyric,tlyric}
@@ -382,7 +391,9 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     vm.title = d.title || d.name || "";
     vm.desc = d.desc && d.desc !== vm.title ? d.desc : "";
     vm.cover = d.cover || d.pic || "";
+    if (vm.cover) vm.cover = safeImageUrl(vm.cover);
     vm.videoUrl = d.url || d.video || "";
+    if (vm.videoUrl) vm.videoUrl = safeMediaUrl(vm.videoUrl);
     vm.kind = type || (vm.videoUrl ? "video" : (d.images && d.images.length ? "images" : "raw"));
     vm.badge = vm.kind === "video" ? "视频" : vm.kind === "image" ? "图集" : vm.kind === "live" ? "实况" : (isBili ? "视频" : "结果");
 
@@ -396,7 +407,7 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
     // 实况
     if (Array.isArray(d.live_photo)) {
       d.live_photo.forEach(function (lp) {
-        if (lp && (lp.image || lp.video)) vm.livePhotos.push({ image: lp.image || "", video: lp.video || "" });
+        if (lp && (lp.image || lp.video)) vm.livePhotos.push({ image: lp.image ? safeImageUrl(lp.image) : "", video: lp.video ? safeMediaUrl(lp.video) : "" });
       });
     }
 
@@ -421,8 +432,8 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
       vm.music = {
         title: d.music.title || d.music.name || "",
         author: d.music.author || d.music.artist || "",
-        url: d.music.url || "",
-        cover: d.music.cover || ""
+        url: d.music.url ? safeMediaUrl(d.music.url) : "",
+        cover: d.music.cover ? safeImageUrl(d.music.cover) : ""
       };
     }
 
@@ -503,8 +514,9 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
         addSource(vm.videoUrl, vm.kind === "music" ? "音频" : "主线路");
         if (vm.kind !== "music") {
           vm.backups.forEach(function (b, i) { addSource(b.url, b.label || ("备选 " + (i + 1))); });
-          // 最后兜底：走本站代理（代理会带平台 Referer / 不受浏览器 Referer 限制）
-          addSource(proxyUrl(vm.videoUrl, false), "代理线路");
+          // 最后兜底：走本站代理（代理会带平台 Referer / 不受浏览器 Referer 限制）。
+          // 主线路本身已是代理 URL（http 源）时不再重复添加
+          if (vm.videoUrl.indexOf("/api/proxy") !== 0) addSource(proxyUrl(vm.videoUrl, false), "代理线路");
         }
       })();
 
@@ -520,10 +532,19 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
       var srcBar = null, lineHint = null, dlLink = null, proxyPlayLink = null, directLink = null, copyLinkBtn = null;
       var curIndex = 0, switchTimer = null;
 
+      function isProxyUrl(u) { return String(u || "").indexOf("/api/proxy?") === 0; }
+      function downloadUrlFor(u) {
+        if (isProxyUrl(u)) return u.replace(/download=(true|false)/, "download=true");
+        return proxyUrl(u, true);
+      }
+      function proxyPlayFor(u) {
+        if (isProxyUrl(u)) return u;
+        return proxyUrl(u, false);
+      }
       function updateActions() {
         var u = sources[curIndex] ? sources[curIndex].url : vm.videoUrl;
-        if (dlLink) dlLink.href = proxyUrl(u, true);
-        if (proxyPlayLink) proxyPlayLink.href = proxyUrl(u, false);
+        if (dlLink) dlLink.href = downloadUrlFor(u);
+        if (proxyPlayLink) proxyPlayLink.href = proxyPlayFor(u);
         if (directLink) directLink.href = u;
       }
 
@@ -543,10 +564,10 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
         updateActions();
         if (auto && idx > 0) toast("当前线路无法播放，已自动切换到 " + (s.label || ("备选 " + idx)));
         clearTimeout(switchTimer);
-        // 兜底：8 秒还没拿到元数据（编码不支持或线路挂起）就自动切下一条
+        // 兜底：15 秒还没拿到元数据（编码不支持或线路挂起）就自动切下一条
         switchTimer = setTimeout(function () {
           if (video.readyState === 0 && curIndex + 1 < sources.length) applySource(curIndex + 1, true);
-        }, 8000);
+        }, 15000);
       }
 
       video.addEventListener("loadedmetadata", function () { clearTimeout(switchTimer); });
@@ -574,8 +595,8 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
 
       var actions = el("div", "actions");
       if (vm.kind !== "music") {
-        dlLink = actionLink("下载视频", proxyUrl(vm.videoUrl, true), true, true);
-        proxyPlayLink = actionLink("代理播放", proxyUrl(vm.videoUrl, false), false);
+        dlLink = actionLink("下载视频", downloadUrlFor(vm.videoUrl), true, true);
+        proxyPlayLink = actionLink("代理播放", proxyPlayFor(vm.videoUrl), false);
         directLink = actionLink("直链打开", vm.videoUrl, false);
         copyLinkBtn = actionButton("复制直链", function () { copyText(sources[curIndex] ? sources[curIndex].url : vm.videoUrl); });
         actions.appendChild(dlLink);
@@ -583,7 +604,7 @@ footer{margin-top:28px; text-align:center; font-size:12px; color:var(--muted)}
         actions.appendChild(directLink);
         actions.appendChild(copyLinkBtn);
       } else {
-        dlLink = actionLink("下载音频", vm.videoUrl, true, true);
+        dlLink = actionLink("下载音频", downloadUrlFor(vm.videoUrl), true, true);
         directLink = actionLink("直链打开", vm.videoUrl, false);
         copyLinkBtn = actionButton("复制直链", function () { copyText(vm.videoUrl); });
         actions.appendChild(dlLink);
